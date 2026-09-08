@@ -412,19 +412,24 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
             </div>
 
             {/* Coluna Direita: Capa de Álbum em Destaque com Balão de Play Integrado */}
-            <div className="relative group shrink-0 self-center md:self-auto">
-              <div className="w-44 h-44 sm:w-52 sm:h-52 md:w-60 md:h-60 rounded-xl bg-[#1a110a] border-2 border-[#e59a38]/40 shadow-[0_12px_32px_rgba(0,0,0,0.75)] overflow-hidden relative transition-transform duration-500 group-hover:scale-[1.02]">
+            <div className="relative group shrink-0 self-center md:self-auto w-full sm:w-auto flex justify-center">
+              <div 
+                id="hero-cover-container"
+                className="w-56 h-56 xs:w-64 xs:h-64 sm:w-64 sm:h-64 md:w-68 md:h-68 lg:w-72 lg:h-72 max-w-[88vw] aspect-square rounded-2xl bg-[#1a110a] border-2 border-[#e59a38]/40 shadow-[0_16px_40px_rgba(0,0,0,0.8)] overflow-hidden relative transition-all duration-500 group-hover:border-[#e59a38]/70"
+              >
                 <img 
                   src={activeTrack.coverUrl} 
                   alt={activeTrack.title}
-                  className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+                  className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                 />
                 
-                {/* Balão de Play com Controles: Recuar, Play/Pausa, Avançar e Adicionar à Playlist (+) */}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-black/50 flex items-center justify-center p-2 opacity-90 group-hover:opacity-100 transition-opacity">
+                {/* Overlay Elegante com Balão de Play Flutuante */}
+                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-black/40 flex items-center justify-center p-3 sm:p-4">
+                  {/* Balão de Play com Controles: Recuar, Play/Pausa, Avançar e Modo de Reprodução */}
                   <div 
                     id="hero-play-balloon-controls"
-                    className="flex items-center gap-1.5 sm:gap-2 bg-black/75 backdrop-blur-md px-2.5 sm:px-3 py-1.5 rounded-full border border-white/20 shadow-[0_8px_24px_rgba(0,0,0,0.6)]"
+                    className="flex items-center gap-2 sm:gap-2.5 bg-[#140e0b]/92 backdrop-blur-xl px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-full border border-[#e59a38]/50 shadow-[0_12px_36px_rgba(0,0,0,0.85),0_0_20px_rgba(229,154,56,0.25)] shrink-0 max-w-[94%] select-none transition-transform duration-300 hover:scale-105"
+                    style={{ WebkitBackdropFilter: 'blur(16px)', backdropFilter: 'blur(16px)' }}
                   >
                     {/* 1. Recuar (Slide / Faixa Anterior) */}
                     <button
@@ -433,10 +438,11 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
                         e.stopPropagation();
                         handlePrev();
                       }}
-                      className="p-2 rounded-full text-[#ded0c5] hover:text-white hover:bg-white/15 active:scale-90 transition-all"
+                      className="w-8 h-8 sm:w-9 sm:h-9 shrink-0 rounded-full text-[#ded0c5] hover:text-[#fdfaf6] hover:bg-white/10 active:scale-90 transition-all flex items-center justify-center focus:outline-none"
                       title="Recuar (Faixa anterior)"
+                      aria-label="Recuar para a faixa anterior"
                     >
-                      <SkipBack className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-current" />
+                      <SkipBack className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-current shrink-0" />
                     </button>
 
                     {/* 2. Balão Central de Play / Pause */}
@@ -446,17 +452,18 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
                         e.stopPropagation();
                         onPlayToggle(activeTrack);
                       }}
-                      className={`w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center shadow-2xl hover:scale-110 active:scale-95 transition-transform ${
+                      className={`w-11 h-11 sm:w-13 sm:h-13 shrink-0 rounded-full flex items-center justify-center shadow-xl hover:scale-105 active:scale-95 transition-all focus:outline-none ${
                         isThisPlaying 
-                          ? 'bg-emerald-500 text-[#120d09] shadow-emerald-500/40' 
-                          : 'bg-[#e59a38] text-[#120d09] shadow-[#e59a38]/40'
+                          ? 'bg-emerald-500 text-[#120d09] shadow-emerald-500/40 ring-2 ring-emerald-400/50' 
+                          : 'bg-[#e59a38] hover:bg-[#f5a746] text-[#120d09] shadow-[#e59a38]/40 ring-2 ring-[#e59a38]/50'
                       }`}
                       title={isThisPlaying ? 'Pausar' : 'Reproduzir'}
+                      aria-label={isThisPlaying ? 'Pausar reprodução' : 'Iniciar reprodução'}
                     >
                       {isThisPlaying ? (
-                        <Pause className="w-4 h-4 sm:w-5 sm:h-5 fill-[#120d09]" />
+                        <Pause className="w-4 h-4 sm:w-5 sm:h-5 fill-[#120d09] shrink-0" />
                       ) : (
-                        <Play className="w-4 h-4 sm:w-5 sm:h-5 fill-[#120d09] ml-0.5" />
+                        <Play className="w-4 h-4 sm:w-5 sm:h-5 fill-[#120d09] ml-0.5 shrink-0" />
                       )}
                     </button>
 
@@ -467,17 +474,18 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
                         e.stopPropagation();
                         handleNext();
                       }}
-                      className="p-2 rounded-full text-[#ded0c5] hover:text-white hover:bg-white/15 active:scale-90 transition-all"
+                      className="w-8 h-8 sm:w-9 sm:h-9 shrink-0 rounded-full text-[#ded0c5] hover:text-[#fdfaf6] hover:bg-white/10 active:scale-90 transition-all flex items-center justify-center focus:outline-none"
                       title="Avançar (Próxima faixa)"
+                      aria-label="Avançar para a próxima faixa"
                     >
-                      <SkipForward className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-current" />
+                      <SkipForward className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-current shrink-0" />
                     </button>
 
                     {/* 4. Botão Único com Diferentes Funções: Aleatório, Reproduzir Apenas 1, Reproduzir Todos */}
                     <button
                       id="hero-balloon-btn-playback-mode"
                       onClick={handleTogglePlaybackMode}
-                      className={`p-2 rounded-full active:scale-90 transition-all flex items-center justify-center border ${
+                      className={`w-8 h-8 sm:w-9 sm:h-9 shrink-0 rounded-full active:scale-90 transition-all flex items-center justify-center border focus:outline-none ${
                         currentMode === 'shuffle'
                           ? 'text-emerald-400 bg-emerald-500/25 border-emerald-400/60 shadow-[0_0_12px_rgba(52,211,153,0.35)]'
                           : currentMode === 'one'
@@ -491,24 +499,25 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
                           ? 'Modo atual: Reproduzir apenas 1 (Clique para aleatório)'
                           : 'Modo atual: Reproduzir todos (Clique para reproduzir apenas 1)'
                       }
+                      aria-label={`Modo de reprodução: ${currentMode}`}
                     >
                       {currentMode === 'shuffle' && (
-                        <Shuffle className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.5]" />
+                        <Shuffle className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.5] shrink-0" />
                       )}
                       {currentMode === 'one' && (
-                        <Repeat1 className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.5]" />
+                        <Repeat1 className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.5] shrink-0" />
                       )}
                       {currentMode === 'all' && (
-                        <Repeat className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2]" />
+                        <Repeat className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2] shrink-0" />
                       )}
                     </button>
                   </div>
                 </div>
 
-                {/* Crachá no canto da capa */}
-                <div className="absolute bottom-2.5 left-2.5 right-2.5 bg-black/70 backdrop-blur-md rounded-md px-2 py-1 text-[11px] font-bold text-[#fdfaf6] flex items-center justify-between border border-white/10">
+                {/* Crachá no rodapé da capa */}
+                <div className="absolute bottom-2.5 left-2.5 right-2.5 sm:bottom-3 sm:left-3 sm:right-3 bg-black/80 backdrop-blur-md rounded-lg px-2.5 py-1 text-[11px] font-bold text-[#fdfaf6] flex items-center justify-between border border-white/15 shadow-sm">
                   <span className="truncate">{activeTrack.album || 'Single'}</span>
-                  <span className="text-[#e59a38] font-mono text-[10px] ml-1 shrink-0">{activeTrack.durationFormatted}</span>
+                  <span className="text-[#e59a38] font-mono text-[10px] ml-1.5 shrink-0 font-bold">{activeTrack.durationFormatted}</span>
                 </div>
               </div>
             </div>

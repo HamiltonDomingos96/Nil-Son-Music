@@ -881,7 +881,7 @@ export default function App() {
           />
 
           {/* Central Scrollable Container */}
-          <div className="flex-1 overflow-y-auto px-4 md:px-8 py-6 scrollbar-thin">
+          <div className="flex-1 overflow-y-auto px-3 sm:px-6 md:px-8 pt-4 pb-28 sm:pb-32 scrollbar-thin">
             {/* 1. Home View */}
             {currentView === 'home' && (
               <HomeView

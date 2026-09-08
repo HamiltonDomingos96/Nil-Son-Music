@@ -320,44 +320,51 @@ export const PlayerBottomBar: React.FC<PlayerBottomBarProps> = ({
 
       {/* 3. RIGHT: Download Button (Amber), Lyrics, Queue, Volume */}
       <div className="flex items-center justify-end gap-1.5 sm:gap-2 md:gap-3 shrink-0">
-        {/* Mobile playback controls: Recuar, Play/Pausa, Avançar, Adicionar à Playlist (+) */}
-        <div className="sm:hidden flex items-center gap-0.5 bg-[#20150e] border border-[#382417] px-1 py-0.5 rounded-full">
+        {/* Mobile playback controls: Recuar, Play/Pausa, Avançar, Modo de Reprodução */}
+        <div className="sm:hidden flex items-center gap-0.5 bg-[#20150e] border border-[#382417] px-1.5 py-0.5 rounded-full shrink-0 shadow-sm">
           {/* Recuar */}
           <button
             onClick={onPrev}
-            className="p-1 text-[#ded0c5] hover:text-white active:scale-90 transition-all"
+            className="w-7 h-7 shrink-0 flex items-center justify-center text-[#ded0c5] hover:text-white active:scale-90 transition-all rounded-full"
             title="Recuar"
+            aria-label="Recuar faixa"
           >
-            <SkipBack className="w-3.5 h-3.5 fill-current" />
+            <SkipBack className="w-3.5 h-3.5 fill-current shrink-0" />
           </button>
 
           {/* Balão de Play / Pausa */}
           <button
             onClick={onPlayPause}
-            className="w-7 h-7 rounded-full bg-[#e59a38] text-[#120d09] flex items-center justify-center shadow active:scale-90 transition-transform"
+            className="w-8 h-8 shrink-0 rounded-full bg-[#e59a38] text-[#120d09] flex items-center justify-center shadow-md active:scale-90 transition-transform font-black"
             title={isPlaying ? 'Pausar' : 'Reproduzir'}
+            aria-label={isPlaying ? 'Pausar reprodução' : 'Iniciar reprodução'}
           >
-            {isPlaying ? <Pause className="w-3.5 h-3.5 fill-current" /> : <Play className="w-3.5 h-3.5 fill-current ml-0.5" />}
+            {isPlaying ? (
+              <Pause className="w-3.5 h-3.5 fill-current shrink-0" />
+            ) : (
+              <Play className="w-3.5 h-3.5 fill-current ml-0.5 shrink-0" />
+            )}
           </button>
 
           {/* Avançar */}
           <button
             onClick={onNext}
-            className="p-1 text-[#ded0c5] hover:text-white active:scale-90 transition-all"
+            className="w-7 h-7 shrink-0 flex items-center justify-center text-[#ded0c5] hover:text-white active:scale-90 transition-all rounded-full"
             title="Avançar"
+            aria-label="Avançar faixa"
           >
-            <SkipForward className="w-3.5 h-3.5 fill-current" />
+            <SkipForward className="w-3.5 h-3.5 fill-current shrink-0" />
           </button>
 
           {/* Função de Reprodução: Aleatório, Repetir 1, Repetir Todos */}
           {onCyclePlaybackMode ? (
             <button
               onClick={onCyclePlaybackMode}
-              className={`p-1 active:scale-90 transition-all ${
+              className={`w-7 h-7 shrink-0 flex items-center justify-center rounded-full active:scale-90 transition-all ${
                 playbackMode === 'shuffle'
-                  ? 'text-emerald-400'
+                  ? 'text-emerald-400 bg-emerald-500/20'
                   : playbackMode === 'one'
-                  ? 'text-[#e59a38]'
+                  ? 'text-[#e59a38] bg-[#e59a38]/20'
                   : 'text-[#ded0c5] hover:text-white'
               }`}
               title={
@@ -367,19 +374,21 @@ export const PlayerBottomBar: React.FC<PlayerBottomBarProps> = ({
                   ? 'Modo: Reproduzir apenas 1'
                   : 'Modo: Reproduzir todos'
               }
+              aria-label={`Modo de reprodução: ${playbackMode}`}
             >
-              {playbackMode === 'shuffle' && <Shuffle className="w-3.5 h-3.5 stroke-[2.5]" />}
-              {playbackMode === 'one' && <Repeat1 className="w-3.5 h-3.5 stroke-[2.5]" />}
-              {playbackMode === 'all' && <Repeat className="w-3.5 h-3.5 stroke-[2]" />}
+              {playbackMode === 'shuffle' && <Shuffle className="w-3.5 h-3.5 stroke-[2.5] shrink-0" />}
+              {playbackMode === 'one' && <Repeat1 className="w-3.5 h-3.5 stroke-[2.5] shrink-0" />}
+              {playbackMode === 'all' && <Repeat className="w-3.5 h-3.5 stroke-[2] shrink-0" />}
             </button>
           ) : onOpenAddToPlaylist && (
             <button
               onClick={() => onOpenAddToPlaylist(currentTrack)}
-              className="p-1 text-[#e59a38] hover:text-[#f5a746] active:scale-90 transition-all"
+              className="w-7 h-7 shrink-0 flex items-center justify-center text-[#e59a38] hover:text-[#f5a746] active:scale-90 transition-all rounded-full"
               title="Adicionar à playlist (+)"
+              aria-label="Adicionar à playlist"
             >
               <div className="relative flex items-center justify-center">
-                <ListMusic className="w-3.5 h-3.5" />
+                <ListMusic className="w-3.5 h-3.5 shrink-0" />
                 <span className="absolute -top-1 -right-1 text-[9px] font-black text-[#e59a38] leading-none">+</span>
               </div>
             </button>
