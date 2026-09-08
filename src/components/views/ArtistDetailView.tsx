@@ -14,6 +14,7 @@ interface ArtistDetailViewProps {
   onOpenDownloadModal: (track: Track) => void;
   onToggleLike: (trackId: string) => void;
   onShare: (track: Track) => void;
+  onNavigateBack?: () => void;
 }
 
 export const ArtistDetailView: React.FC<ArtistDetailViewProps> = ({
@@ -25,7 +26,7 @@ export const ArtistDetailView: React.FC<ArtistDetailViewProps> = ({
   onPlayToggle,
   onOpenDownloadModal,
   onToggleLike,
-  onShare
+  onShare,
 }) => {
   const artistTracks = tracks.filter(t => t.artistId === artist.id || t.artist.toLowerCase().includes(artist.name.toLowerCase()));
 
@@ -49,10 +50,12 @@ export const ArtistDetailView: React.FC<ArtistDetailViewProps> = ({
             {artist.name}
           </h1>
 
-          <div className="flex flex-wrap items-center gap-4 text-xs text-[#ded0c5] font-medium">
-            <span className="font-mono text-white font-bold">{(artist.monthlyListeners / 1000000).toFixed(1)}M</span> ouvintes mensais
-            <span>•</span>
-            <span className="text-[#bda998]">{artist.genres.join(', ')}</span>
+          <div className="flex flex-wrap items-center gap-3 text-xs text-[#ded0c5] font-medium">
+            <span className="px-2.5 py-0.5 rounded-full bg-[#e59a38]/20 border border-[#e59a38]/30 text-[#e59a38] font-bold">
+              {artist.genres.join(' • ')}
+            </span>
+            <span className="text-[#bda998]">•</span>
+            <span className="text-[#ded0c5]">{artistTracks.length} faixas disponíveis</span>
           </div>
 
           <p className="text-xs md:text-sm text-[#ded0c5] max-w-xl line-clamp-2">

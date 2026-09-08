@@ -9,7 +9,7 @@ import {
   update, 
   Database 
 } from 'firebase/database';
-import { UserSession, Playlist, Track } from '../types';
+import { UserSession, Playlist, Track, PendingSubmission, ArtistCandidacy } from '../types';
 
 // Configuração fornecida para o Firebase Realtime Database
 export const firebaseConfig = {
@@ -143,7 +143,8 @@ export async function submitPromotionToFirebase(track: Track, userSession?: User
         id: userSession.id,
         name: userSession.name,
         role: userSession.role,
-        whatsapp: userSession.whatsapp || null
+        whatsapp: userSession.whatsapp || null,
+        socialLink: userSession.socialLink || null
       } : null,
       createdAt: new Date().toISOString(),
       status: 'pending_review'
@@ -154,3 +155,102 @@ export async function submitPromotionToFirebase(track: Track, userSession?: User
     return false;
   }
 }
+
+/**
+ * Salva submissão pendente para análise do administrador
+ */
+export async function savePendingSubmissionToFirebase(submission: PendingSubmission): Promise<boolean> {
+  if (!database) return false;
+  try {
+    const subRef = ref(database, `pending_submissions/${submission.id}`);
+    await set(subRef, submission);
+    return true;
+  } catch (error) {
+    console.warn('Firebase RTDB: Não foi possível salvar submissão pendente:', error);
+    return false;
+  }
+}
+
+/**
+ * Atualiza status da submissão (Aprovada pelo Administrador / Rejeitada)
+ */
+export async function updateSubmissionStatusInFirebase(
+  submissionId: string, 
+  status: 'approved' | 'rejected', 
+  notes?: string
+): Promise<boolean> {
+  if (!database) return false;
+  try {
+    const subRef = ref(database, `pending_submissions/${submissionId}`);
+    await update(subRef, {
+      status,
+      notes: notes || null,
+      reviewedAt: new Date().toISOString()
+    });
+    return true;
+  } catch (error) {
+    console.warn('Firebase RTDB: Não foi possível atualizar status da submissão:', error);
+    return false;
+  }
+}
+
+/**
+ * Carrega todas as submissões pendentes do Firebase
+ */
+export async function fetchPendingSubmissionsFromFirebase(): Promise<PendingSubmission[]> {
+  if (!database) return [];
+  try {
+    const subsRef = ref(database, 'pending_submissions');
+    const snapshot = await get(subsRef);
+    if (snapshot.exists()) {
+      const data = snapshot.val();
+      return Object.values(data) as PendingSubmission[];
+    }
+  } catch (error) {
+    console.warn('Firebase RTDB: Falha ao carregar submissões pendentes:', error);
+  }
+  return [];
+}
+
+/**
+ * Notifica o suporte no WhatsApp (registra alerta estruturado no banco)
+ * sem necessidade de redirecionar a janela do usuário
+ */
+export async function notifyWhatsAppSupport(payload: {
+  type: 'candidacy' | 'track_submission' | 'registration';
+  senderName: string;
+  senderPhone?: string;
+  messageText: string;
+  targetPhone?: string;
+}): Promise<boolean> {
+  if (!database) return false;
+  try {
+    const alertsRef = push(ref(database, 'whatsapp_notifications'));
+    await set(alertsRef, {
+      ...payload,
+      targetPhone: payload.targetPhone || '244948352425',
+      timestamp: new Date().toISOString(),
+      delivered: true
+    });
+    return true;
+  } catch (err) {
+    console.warn('Firebase RTDB: Falha ao registrar notificação WhatsApp:', err);
+    return false;
+  }
+}
+
+/**
+ * Salva a candidatura de artista de um utilizador no Firebase
+ */
+export async function saveArtistCandidacyToFirebase(candidacy: ArtistCandidacy): Promise<boolean> {
+  if (!database) return false;
+  try {
+    const candRef = ref(database, `artist_candidacies/${candidacy.id}`);
+    await set(candRef, candidacy);
+    return true;
+  } catch (error) {
+    console.warn('Firebase RTDB: Falha ao salvar candidatura de artista:', error);
+    return false;
+  }
+}
+

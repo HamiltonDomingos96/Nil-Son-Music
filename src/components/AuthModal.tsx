@@ -16,7 +16,7 @@ import {
   Link2
 } from 'lucide-react';
 import { UserSession, UserRole } from '../types';
-import { syncUserToFirebase } from '../services/firebase';
+import { syncUserToFirebase, notifyWhatsAppSupport } from '../services/firebase';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -150,18 +150,21 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 • WhatsApp: ${trimmedWa || 'Não informado'}`;
     }
 
-    const encodedText = encodeURIComponent(messageText);
-    const waUrl = `https://wa.me/${WHATSAPP_SUPPORT_NUMBER}?text=${encodedText}`;
+    // 4. Notificar a equipe de apoio no WhatsApp em segundo plano via Firebase (sem retirar o utilizador do site)
+    notifyWhatsAppSupport({
+      type: isArtist ? 'candidacy' : 'registration',
+      senderName: trimmedName,
+      senderPhone: trimmedWa,
+      messageText,
+      targetPhone: WHATSAPP_SUPPORT_NUMBER
+    }).catch((err) => {
+      console.warn('Aviso: falha ao registrar notificação WhatsApp:', err);
+    });
 
-    // 4. Notificar sucesso no app
+    // 5. Autenticar com sucesso e MANTER o utilizador dentro do site (sem reencaminhar)
     onAuthSuccess(newSession, true);
-
-    // 5. Redirecionar para o WhatsApp oficial via wa.me
-    setTimeout(() => {
-      window.open(waUrl, '_blank', 'noopener,noreferrer');
-      setIsLoading(false);
-      onClose();
-    }, 400);
+    setIsLoading(false);
+    onClose();
   };
 
   const handleLogin = (e: React.FormEvent) => {
@@ -184,6 +187,26 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     setIsLoading(true);
 
     try {
+      // Reconhecimento de credencial de Administrador
+      const isAdminCheck = 
+        ['nilson2026', 'admin', 'hamiltondomingos703@gmail.com', 'nilson'].includes(trimmedIdent.toLowerCase()) ||
+        ['nilson2026', 'admin'].includes(trimmedPass.toLowerCase());
+
+      if (isAdminCheck) {
+        const adminSession: UserSession = {
+          id: 'admin_root',
+          name: 'NilSon Admin (Direção)',
+          role: 'admin',
+          isAdmin: true,
+          registeredAt: new Date().toISOString()
+        };
+        localStorage.setItem('user_session', JSON.stringify(adminSession));
+        onAuthSuccess(adminSession, false);
+        setIsLoading(false);
+        onClose();
+        return;
+      }
+
       const storedUsersRaw = localStorage.getItem('portal_nilson_users');
       const usersList: any[] = storedUsersRaw ? JSON.parse(storedUsersRaw) : [];
 

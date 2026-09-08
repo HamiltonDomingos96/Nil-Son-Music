@@ -14,10 +14,12 @@ import {
   ListMusic, 
   Mic2, 
   Maximize2,
+  Disc3,
   Sparkles,
-  Download
+  Download,
+  Repeat1
 } from 'lucide-react';
-import { Track } from '../types';
+import { Track, PlaybackMode } from '../types';
 
 interface PlayerBottomBarProps {
   currentTrack: Track | null;
@@ -31,6 +33,8 @@ interface PlayerBottomBarProps {
   isLiked: boolean;
   isLyricsOpen: boolean;
   isQueueOpen: boolean;
+  playbackMode?: PlaybackMode;
+  onCyclePlaybackMode?: () => void;
   onPlayPause: () => void;
   onPrev: () => void;
   onNext: () => void;
@@ -44,6 +48,7 @@ interface PlayerBottomBarProps {
   onToggleQueue: () => void;
   onOpenDownloadModal: (track: Track) => void;
   onSetAsNewRelease?: (track: Track) => void;
+  onOpenAddToPlaylist?: (track: Track) => void;
 }
 
 export const PlayerBottomBar: React.FC<PlayerBottomBarProps> = ({
@@ -58,6 +63,8 @@ export const PlayerBottomBar: React.FC<PlayerBottomBarProps> = ({
   isLiked,
   isLyricsOpen,
   isQueueOpen,
+  playbackMode = 'all',
+  onCyclePlaybackMode,
   onPlayPause,
   onPrev,
   onNext,
@@ -71,6 +78,7 @@ export const PlayerBottomBar: React.FC<PlayerBottomBarProps> = ({
   onToggleQueue,
   onOpenDownloadModal,
   onSetAsNewRelease,
+  onOpenAddToPlaylist,
 }) => {
   const [isHoveringProgress, setIsHoveringProgress] = useState(false);
 
@@ -165,6 +173,21 @@ export const PlayerBottomBar: React.FC<PlayerBottomBarProps> = ({
           <Heart className={`w-4 h-4 ${isLiked ? 'fill-rose-500' : ''}`} />
         </button>
 
+        {/* Add to Playlist Button (+) */}
+        {onOpenAddToPlaylist && (
+          <button
+            id="player-btn-add-playlist-left"
+            onClick={() => onOpenAddToPlaylist(currentTrack)}
+            className="p-1.5 rounded-full text-[#bda998] hover:text-[#e59a38] transition-colors shrink-0 hidden sm:block"
+            title="Adicionar à playlist (+)"
+          >
+            <div className="relative flex items-center justify-center">
+              <ListMusic className="w-4 h-4" />
+              <span className="absolute -top-1 -right-1.5 text-[9px] font-black text-[#e59a38]">+</span>
+            </div>
+          </button>
+        )}
+
         {/* Set as New Release Button */}
         {onSetAsNewRelease && (
           <button
@@ -228,6 +251,21 @@ export const PlayerBottomBar: React.FC<PlayerBottomBarProps> = ({
             <SkipForward className="w-5 h-5 fill-current" />
           </button>
 
+          {/* Add to Playlist Button (+) */}
+          {onOpenAddToPlaylist && (
+            <button
+              id="player-btn-add-playlist-center"
+              onClick={() => onOpenAddToPlaylist(currentTrack)}
+              className="text-[#bda998] hover:text-[#e59a38] transition-colors p-1"
+              title="Adicionar à playlist (+)"
+            >
+              <div className="relative flex items-center justify-center">
+                <ListMusic className="w-4 h-4" />
+                <span className="absolute -top-1 -right-1 text-[9px] font-black text-[#e59a38] leading-none">+</span>
+              </div>
+            </button>
+          )}
+
           {/* Loop / Repeat */}
           <button
             id="player-btn-loop"
@@ -281,15 +319,72 @@ export const PlayerBottomBar: React.FC<PlayerBottomBarProps> = ({
       </div>
 
       {/* 3. RIGHT: Download Button (Amber), Lyrics, Queue, Volume */}
-      <div className="flex items-center justify-end gap-2 md:gap-3 shrink-0">
-        {/* Mobile Play/Pause button */}
-        <button
-          onClick={onPlayPause}
-          className="sm:hidden w-8 h-8 rounded-full bg-[#e59a38] text-[#120d09] flex items-center justify-center shadow"
-          title={isPlaying ? 'Pausar' : 'Reproduzir'}
-        >
-          {isPlaying ? <Pause className="w-4 h-4 fill-current" /> : <Play className="w-4 h-4 fill-current ml-0.5" />}
-        </button>
+      <div className="flex items-center justify-end gap-1.5 sm:gap-2 md:gap-3 shrink-0">
+        {/* Mobile playback controls: Recuar, Play/Pausa, Avançar, Adicionar à Playlist (+) */}
+        <div className="sm:hidden flex items-center gap-0.5 bg-[#20150e] border border-[#382417] px-1 py-0.5 rounded-full">
+          {/* Recuar */}
+          <button
+            onClick={onPrev}
+            className="p-1 text-[#ded0c5] hover:text-white active:scale-90 transition-all"
+            title="Recuar"
+          >
+            <SkipBack className="w-3.5 h-3.5 fill-current" />
+          </button>
+
+          {/* Balão de Play / Pausa */}
+          <button
+            onClick={onPlayPause}
+            className="w-7 h-7 rounded-full bg-[#e59a38] text-[#120d09] flex items-center justify-center shadow active:scale-90 transition-transform"
+            title={isPlaying ? 'Pausar' : 'Reproduzir'}
+          >
+            {isPlaying ? <Pause className="w-3.5 h-3.5 fill-current" /> : <Play className="w-3.5 h-3.5 fill-current ml-0.5" />}
+          </button>
+
+          {/* Avançar */}
+          <button
+            onClick={onNext}
+            className="p-1 text-[#ded0c5] hover:text-white active:scale-90 transition-all"
+            title="Avançar"
+          >
+            <SkipForward className="w-3.5 h-3.5 fill-current" />
+          </button>
+
+          {/* Função de Reprodução: Aleatório, Repetir 1, Repetir Todos */}
+          {onCyclePlaybackMode ? (
+            <button
+              onClick={onCyclePlaybackMode}
+              className={`p-1 active:scale-90 transition-all ${
+                playbackMode === 'shuffle'
+                  ? 'text-emerald-400'
+                  : playbackMode === 'one'
+                  ? 'text-[#e59a38]'
+                  : 'text-[#ded0c5] hover:text-white'
+              }`}
+              title={
+                playbackMode === 'shuffle'
+                  ? 'Modo: Aleatório'
+                  : playbackMode === 'one'
+                  ? 'Modo: Reproduzir apenas 1'
+                  : 'Modo: Reproduzir todos'
+              }
+            >
+              {playbackMode === 'shuffle' && <Shuffle className="w-3.5 h-3.5 stroke-[2.5]" />}
+              {playbackMode === 'one' && <Repeat1 className="w-3.5 h-3.5 stroke-[2.5]" />}
+              {playbackMode === 'all' && <Repeat className="w-3.5 h-3.5 stroke-[2]" />}
+            </button>
+          ) : onOpenAddToPlaylist && (
+            <button
+              onClick={() => onOpenAddToPlaylist(currentTrack)}
+              className="p-1 text-[#e59a38] hover:text-[#f5a746] active:scale-90 transition-all"
+              title="Adicionar à playlist (+)"
+            >
+              <div className="relative flex items-center justify-center">
+                <ListMusic className="w-3.5 h-3.5" />
+                <span className="absolute -top-1 -right-1 text-[9px] font-black text-[#e59a38] leading-none">+</span>
+              </div>
+            </button>
+          )}
+        </div>
 
         {/* DOWNLOAD BUTTON */}
         <button

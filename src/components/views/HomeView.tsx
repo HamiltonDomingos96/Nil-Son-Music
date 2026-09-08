@@ -9,21 +9,27 @@ import {
   Radio, 
   Play, 
   TrendingUp,
-  Download
+  Download,
+  CheckCircle2
 } from 'lucide-react';
-import { Track, Artist, GenreCategory, Playlist, ViewType } from '../../types';
+import { Track, Artist, GenreCategory, Playlist, ViewType, PlaybackMode } from '../../types';
 import { HeroBanner } from '../HeroBanner';
 import { TrackCard } from '../TrackCard';
 import { TrackRow } from '../TrackRow';
 
 interface HomeViewProps {
+  activeFilter?: string;
+  onSelectFilter?: (filterId: string) => void;
   promotedTrack: Track;
+  promotedTracks?: Track[];
   tracks: Track[];
   artists: Artist[];
   genres: GenreCategory[];
   currentTrack: Track | null;
   isPlaying: boolean;
   likedTrackIds: Set<string>;
+  playbackMode?: PlaybackMode;
+  onCyclePlaybackMode?: () => void;
   onPlayToggle: (track: Track) => void;
   onOpenDownloadModal: (track: Track) => void;
   onToggleLike: (trackId: string) => void;
@@ -31,24 +37,43 @@ interface HomeViewProps {
   onShare: (track: Track) => void;
   onNavigate: (view: ViewType, id?: string) => void;
   onSelectArtist: (artistId: string) => void;
+  onAddToPlaylist?: (track: Track) => void;
 }
 
 export const HomeView: React.FC<HomeViewProps> = ({
+  activeFilter = 'all',
+  onSelectFilter,
   promotedTrack,
+  promotedTracks,
   tracks,
   artists,
   genres,
   currentTrack,
   isPlaying,
   likedTrackIds,
+  playbackMode,
+  onCyclePlaybackMode,
   onPlayToggle,
   onOpenDownloadModal,
   onToggleLike,
   onAddToQueue,
   onShare,
   onNavigate,
-  onSelectArtist
+  onSelectArtist,
+  onAddToPlaylist
 }) => {
+  // Constrói lista de faixas em destaque para o carrossel
+  const carouselTracks = React.useMemo(() => {
+    if (promotedTracks && promotedTracks.length > 0) {
+      return promotedTracks;
+    }
+    const promoted = tracks.filter((t) => t.isPromoted);
+    if (promoted.length >= 3) return promoted;
+    const trending = tracks.filter((t) => !t.isPromoted && t.isTrending);
+    const combined = [...promoted, ...trending, ...tracks.filter((t) => !t.isPromoted && !t.isTrending)];
+    return combined.slice(0, 5);
+  }, [promotedTracks, tracks]);
+
   // Sort tracks for sections
   const topDownloadedTracks = [...tracks].sort((a, b) => b.downloadsCount - a.downloadsCount).slice(0, 6);
   const newReleases = [...tracks].slice(0, 6);
@@ -56,18 +81,42 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
   return (
     <div id="view-home" className="space-y-10 pb-20">
-      {/* 1. HERO PROMOTED BANNER */}
-      <HeroBanner
-        track={promotedTrack}
-        isPlaying={isPlaying}
-        isCurrentTrack={currentTrack?.id === promotedTrack.id}
-        isLiked={likedTrackIds.has(promotedTrack.id)}
-        onPlayToggle={onPlayToggle}
-        onOpenDownloadModal={onOpenDownloadModal}
-        onToggleLike={onToggleLike}
-        onAddToQueue={onAddToQueue}
-        onShare={onShare}
-      />
+      {/* 1. HERO PROMOTED CAROUSEL BANNER (Aparece APENAS na página inicial geral) */}
+      {(!activeFilter || activeFilter === 'all') ? (
+        <HeroBanner
+          tracks={carouselTracks}
+          track={promotedTrack}
+          currentTrack={currentTrack}
+          isPlaying={isPlaying}
+          likedTrackIds={likedTrackIds}
+          playbackMode={playbackMode}
+          onCyclePlaybackMode={onCyclePlaybackMode}
+          onPlayToggle={onPlayToggle}
+          onOpenDownloadModal={onOpenDownloadModal}
+          onToggleLike={onToggleLike}
+          onAddToQueue={onAddToQueue}
+          onShare={onShare}
+          onAddToPlaylist={onAddToPlaylist}
+        />
+      ) : (
+        <div className="flex items-center justify-between p-4 rounded-xl bg-[#20150e] border border-[#382417]">
+          <div className="flex items-center gap-3">
+            <span className="text-xs font-bold text-[#bda998]">Filtrando por:</span>
+            <span className="px-3 py-1 rounded-full bg-[#e59a38] text-[#120d09] font-black text-xs shadow">
+              {activeFilter === 'promoted' ? '⭐ Promovidos' : activeFilter === 'top-downloads' ? '🔥 Mais Baixados' : activeFilter}
+            </span>
+            <span className="text-xs text-[#ded0c5]">({tracks.length} músicas encontradas)</span>
+          </div>
+          {onSelectFilter && (
+            <button
+              onClick={() => onSelectFilter('all')}
+              className="text-xs font-bold text-[#e59a38] hover:text-[#f5a746] hover:underline transition-colors"
+            >
+              Limpar filtro (Ver todas)
+            </button>
+          )}
+        </div>
+      )}
 
       {/* 2. MÚSICAS MAIS BAIXADAS (Top Downloads Grid) */}
       <section id="section-top-downloads">
@@ -228,12 +277,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
               <h3 className="font-bold text-sm text-white truncate group-hover:text-[#e59a38] transition-colors">
                 {artist.name}
               </h3>
-              <p className="text-xs text-[#bda998] truncate mt-0.5">
-                {(artist.monthlyListeners / 1000000).toFixed(1)}M ouvintes/mês
+              <p className="text-xs text-[#e59a38] font-semibold truncate mt-0.5">
+                {artist.genres[0] || 'Artista Nil-Son'}
               </p>
               <div className="mt-2 text-[11px] text-[#bda998] font-medium flex items-center justify-center gap-1">
-                <span className="text-[#e59a38]">•</span>
-                <span>{artist.genres[0] || 'Música'}</span>
+                <CheckCircle2 className="w-3 h-3 text-[#e59a38]" />
+                <span>Artista Verificado</span>
               </div>
             </div>
           ))}
@@ -275,6 +324,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               <img 
                 src={genre.imageUrl} 
                 alt={genre.name}
+                referrerPolicy="no-referrer"
                 className="absolute -bottom-2 -right-4 w-20 h-20 md:w-24 md:h-24 rounded-lg object-cover shadow-2xl rotate-[25deg]"
               />
             </div>

@@ -72,15 +72,6 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
           </div>
 
           <div className="flex items-center gap-2">
-            {!userSession && onOpenAuthModal && (
-              <button
-                onClick={() => onOpenAuthModal('register')}
-                className="flex items-center gap-1.5 bg-[#e59a38] hover:bg-[#f5a746] text-[#120d09] font-black text-xs px-4 py-2.5 rounded-full transition-all shadow"
-              >
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>Entrar / Cadastrar</span>
-              </button>
-            )}
             <button
               onClick={onCreatePlaylist}
               className="flex items-center gap-2 bg-[#241710] hover:bg-[#301f15] text-[#fdfaf6] font-bold text-xs px-4 py-2.5 rounded-full border border-[#3d2719] transition-all"

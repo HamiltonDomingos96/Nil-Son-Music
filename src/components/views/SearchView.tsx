@@ -79,6 +79,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
                 <img 
                   src={genre.imageUrl} 
                   alt={genre.name}
+                  referrerPolicy="no-referrer"
                   className="absolute -bottom-2 -right-4 w-20 h-20 md:w-24 md:h-24 rounded-lg object-cover shadow-2xl rotate-[25deg]"
                 />
               </div>

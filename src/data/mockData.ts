@@ -350,56 +350,56 @@ export const GENRES_LIST: GenreCategory[] = [
     id: 'rap',
     name: 'Rap',
     color: '#E13300',
-    imageUrl: 'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?w=400&auto=format&fit=crop&q=80',
+    imageUrl: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQCVFmRQRuX0hMWGmhacNxcJdu5yACE1xrPJxxa7TXnmcTotmY0tVc27IWg&s=10',
     trackCount: 48
   },
   {
     id: 'kuduro',
     name: 'Kuduro',
     color: '#E59A38',
-    imageUrl: 'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=400&auto=format&fit=crop&q=80',
+    imageUrl: 'https://www.opais.ao/wp-content/uploads/2023/12/OIF-jpg.webp',
     trackCount: 52
   },
   {
     id: 'kizomba',
     name: 'Kizomba',
     color: '#8D67AB',
-    imageUrl: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=400&auto=format&fit=crop&q=80',
+    imageUrl: 'https://i.ytimg.com/vi/6A9yOJ2lGIU/hq720.jpg?sqp=-oaymwEhCK4FEIIDSFryq4qpAxMIARUAAAAAGAElAADIQj0AgKJD&rs=AOn4CLC0N7SL2C-8GWLAu9gVVxquhDQGkg',
     trackCount: 42
   },
   {
     id: 'semba',
     name: 'Semba',
     color: '#D84B16',
-    imageUrl: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=400&auto=format&fit=crop&q=80',
+    imageUrl: 'https://bordalo.observador.pt/v2/q:60/rs:fill:940/c:1844:2129:nowe:122:111/plain/https://s3.observador.pt/wp-content/uploads/2026/02/27145021/pauloflores-045.jpg',
     trackCount: 36
   },
   {
     id: 'afrohouse',
     name: 'Afrohouse',
     color: '#1E3264',
-    imageUrl: 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=400&auto=format&fit=crop&q=80',
+    imageUrl: 'https://correiokianda.info/wp-content/uploads/2025/09/WhatsApp-Image-2025-09-23-at-11.44.42.jpeg',
     trackCount: 58
   },
   {
     id: 'afrobeat',
     name: 'Afrobeat',
     color: '#27856A',
-    imageUrl: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=400&auto=format&fit=crop&q=80',
+    imageUrl: 'https://i.scdn.co/image/ab6761610000e5eb8aa568f1f85af59ed10dee02',
     trackCount: 45
   },
   {
     id: 'rnb-soul',
     name: 'R&B / Soul',
     color: '#B49BC7',
-    imageUrl: 'https://images.unsplash.com/photo-1511379938547-c1f69419868d?w=400&auto=format&fit=crop&q=80',
+    imageUrl: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTKxoyhgxRhWWrx72FQ7rrkh01wmzBgWrfDPPVHV8gvHtbsF6drKf4iPHpG&s=10',
     trackCount: 34
   },
   {
     id: 'trap-new-school',
     name: 'Trap / New School',
     color: '#7358FF',
-    imageUrl: 'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=400&auto=format&fit=crop&q=80',
+    imageUrl: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRJZ2QC1lIriKkNUw8DnyYYQ_wTVsa5TGOKO0_1qwP8xEIG0GVpY8HGnkc&s=10',
     trackCount: 50
   }
 ];

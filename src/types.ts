@@ -63,7 +63,10 @@ export type ViewType =
   | 'artist-detail' 
   | 'playlist-detail' 
   | 'liked-songs'
-  | 'genre-detail';
+  | 'genre-detail'
+  | 'admin-dashboard';
+
+export type PlaybackMode = 'all' | 'one' | 'shuffle';
 
 export interface DownloadEvent {
   trackId: string;
@@ -71,7 +74,7 @@ export interface DownloadEvent {
   timestamp: number;
 }
 
-export type UserRole = 'listener' | 'artist';
+export type UserRole = 'listener' | 'artist' | 'admin';
 
 export interface UserSession {
   id: string;
@@ -80,5 +83,35 @@ export interface UserSession {
   genre?: string;
   whatsapp?: string;
   socialLink?: string;
+  email?: string;
+  isAdmin?: boolean;
+  hasPendingCandidacy?: boolean;
   registeredAt: string;
+}
+
+export interface ArtistCandidacy {
+  id: string;
+  userId: string;
+  artistName: string;
+  genre: string;
+  whatsapp: string;
+  socialLink?: string;
+  bio?: string;
+  submittedAt: string;
+  status: 'pending' | 'approved' | 'rejected';
+}
+
+export interface PendingSubmission {
+  id: string;
+  track: Track;
+  submittedBy?: {
+    id: string;
+    name: string;
+    role: UserRole;
+    whatsapp?: string;
+    socialLink?: string;
+  };
+  submittedAt: string;
+  status: 'pending' | 'approved' | 'rejected';
+  notes?: string;
 }

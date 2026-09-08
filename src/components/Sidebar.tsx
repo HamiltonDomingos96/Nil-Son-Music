@@ -12,7 +12,11 @@ import {
   Radio, 
   Megaphone,
   Music2,
-  FolderHeart
+  FolderHeart,
+  ShieldCheck,
+  UserPlus,
+  Mic2,
+  Clock
 } from 'lucide-react';
 import { ViewType, Playlist, UserSession, UserRole } from '../types';
 
@@ -22,9 +26,11 @@ interface SidebarProps {
   playlists: Playlist[];
   likedCount: number;
   onOpenPromoteModal: () => void;
+  onOpenArtistCandidacyModal?: () => void;
   onCreatePlaylist: () => void;
   userSession?: UserSession | null;
   onOpenAuthModal?: (mode?: 'login' | 'register', role?: UserRole) => void;
+  pendingCount?: number;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -33,9 +39,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
   playlists,
   likedCount,
   onOpenPromoteModal,
+  onOpenArtistCandidacyModal,
   onCreatePlaylist,
   userSession,
-  onOpenAuthModal
+  onOpenAuthModal,
+  pendingCount = 0
 }) => {
   return (
     <aside 
@@ -135,28 +143,98 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <Compass className={`w-5 h-5 ${currentView === 'genres' ? 'text-[#e59a38]' : ''}`} />
           <span>Gêneros & Estilos</span>
         </button>
+
+        {(userSession?.role === 'admin' || userSession?.isAdmin) && (
+          <button
+            id="nav-btn-admin-dashboard"
+            onClick={() => onNavigate('admin-dashboard')}
+            className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-sm font-bold transition-all duration-200 ${
+              currentView === 'admin-dashboard'
+                ? 'bg-[#281a12] text-[#e59a38] border border-[#e59a38]/40 shadow-sm'
+                : 'text-[#e59a38] hover:text-white hover:bg-[#1c130d]'
+            }`}
+          >
+            <div className="flex items-center gap-3.5">
+              <ShieldCheck className="w-5 h-5 text-[#e59a38]" />
+              <span>Painel Admin</span>
+            </div>
+            {pendingCount > 0 && (
+              <span className="bg-red-600 text-white text-[10px] px-1.5 py-0.5 rounded-full font-black">
+                {pendingCount}
+              </span>
+            )}
+          </button>
+        )}
       </nav>
 
-      {/* Promotion / Artist CTA Box */}
-      <div className="my-1">
-        <div className="p-3.5 rounded-lg bg-gradient-to-br from-[#26170e] via-[#352014] to-[#1a110a] border border-[#e59a38]/30 shadow-md">
-          <div className="flex items-center gap-2 mb-1.5 text-[#e59a38]">
-            <Megaphone className="w-3.5 h-3.5" />
-            <span className="text-[11px] font-bold uppercase tracking-wider">Área do Artista</span>
+      {/* Seção do Artista: Exclusiva para contas cadastradas como Artista */}
+      {userSession?.role === 'artist' ? (
+        <div className="my-1">
+          <div className="p-3.5 rounded-lg bg-gradient-to-br from-[#26170e] via-[#352014] to-[#1a110a] border border-[#e59a38]/30 shadow-md">
+            <div className="flex items-center justify-between mb-1.5">
+              <div className="flex items-center gap-2 text-[#e59a38]">
+                <Megaphone className="w-3.5 h-3.5" />
+                <span className="text-[11px] font-bold uppercase tracking-wider">Área do Artista</span>
+              </div>
+              <span className="text-[9px] bg-[#e59a38]/20 text-[#e59a38] px-1.5 py-0.5 rounded-full font-bold">
+                Artista
+              </span>
+            </div>
+            <p className="text-[11px] text-[#ded0c5] mb-2.5 leading-snug">
+              Divulgue sua faixa no Nil-Son, ganhe ouvintes e receba downloads.
+            </p>
+            <button
+              id="btn-promote-sidebar"
+              onClick={onOpenPromoteModal}
+              className="w-full py-1.5 px-3 bg-[#e59a38] hover:bg-[#f5a746] text-[#120d09] font-bold text-xs rounded-full flex items-center justify-center gap-1.5 transition-colors shadow"
+            >
+              <ArrowDownToLine className="w-3.5 h-3.5 stroke-[2.5]" />
+              <span>Divulgar Música</span>
+            </button>
           </div>
-          <p className="text-[11px] text-[#ded0c5] mb-2.5 leading-snug">
-            Divulgue sua faixa no Nil-Son, ganhe ouvintes e receba downloads.
-          </p>
-          <button
-            id="btn-promote-sidebar"
-            onClick={onOpenPromoteModal}
-            className="w-full py-1.5 px-3 bg-[#e59a38] hover:bg-[#f5a746] text-[#120d09] font-bold text-xs rounded-full flex items-center justify-center gap-1.5 transition-colors shadow"
-          >
-            <ArrowDownToLine className="w-3.5 h-3.5 stroke-[2.5]" />
-            <span>Divulgar Música</span>
-          </button>
         </div>
-      </div>
+      ) : (
+        /* Para não artistas: Formulário para subscrever candidatura a artista */
+        <div className="my-1">
+          <div className="p-3 rounded-xl bg-gradient-to-br from-[#1b120c] via-[#22160f] to-[#160e08] border border-[#e59a38]/25 shadow-sm hover:border-[#e59a38]/40 transition-all">
+            <div className="flex items-center justify-between mb-1.5">
+              <div className="flex items-center gap-1.5 text-[#e59a38]">
+                <Mic2 className="w-3.5 h-3.5" />
+                <span className="text-[10px] font-bold uppercase tracking-wider">É Cantor ou Produtor?</span>
+              </div>
+              <span className={`text-[9px] px-1.5 py-0.2 rounded font-bold ${
+                userSession?.hasPendingCandidacy 
+                  ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30' 
+                  : 'bg-[#e59a38]/20 text-[#e59a38]'
+              }`}>
+                {userSession?.hasPendingCandidacy ? 'Pendente' : 'Novo'}
+              </span>
+            </div>
+            <p className="text-[10px] text-[#ded0c5] mb-2.5 leading-relaxed">
+              {userSession?.hasPendingCandidacy
+                ? 'Sua candidatura para a Área do Artista está sob análise da moderação.'
+                : 'Subscreva sua candidatura para desbloquear a Área do Artista.'}
+            </p>
+            <button
+              id="btn-candidacy-sidebar"
+              onClick={onOpenArtistCandidacyModal}
+              className="w-full py-1.5 px-2.5 bg-[#2a1a11] hover:bg-[#e59a38] hover:text-[#120d09] text-[#e59a38] border border-[#e59a38]/30 font-bold text-[11px] rounded-lg flex items-center justify-center gap-1.5 transition-all shadow-sm"
+            >
+              {userSession?.hasPendingCandidacy ? (
+                <>
+                  <Clock className="w-3 h-3 text-amber-400" />
+                  <span>Ver Estado da Candidatura</span>
+                </>
+              ) : (
+                <>
+                  <Sparkles className="w-3 h-3" />
+                  <span>Subscrever como Artista</span>
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Library & Playlists Section */}
       <div className="pt-2 border-t border-[#261a12] flex-1 flex flex-col min-h-0">
@@ -247,19 +325,23 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </div>
           </div>
         ) : (
-          <button
-            id="btn-sidebar-auth"
-            onClick={() => onOpenAuthModal && onOpenAuthModal('register')}
-            className="w-full py-2 px-3 rounded-lg bg-[#20150e] hover:bg-[#2c1d13] border border-[#352317] text-left transition-colors group"
-          >
-            <div className="flex items-center justify-between text-xs font-bold text-[#fdfaf6] group-hover:text-[#e59a38]">
-              <span>Entrar / Cadastrar</span>
-              <span className="text-[#e59a38] text-[10px]">Grátis</span>
-            </div>
-            <p className="text-[10px] text-[#9c8777] mt-0.5 leading-tight">
-              Sincronize favoritos e playlists
-            </p>
-          </button>
+          <div className="space-y-2">
+            <button
+              id="btn-sidebar-register"
+              onClick={() => onOpenAuthModal && onOpenAuthModal('register')}
+              className="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#e59a38] to-[#f5a746] text-[#120d09] font-black text-xs hover:brightness-105 active:scale-95 transition-all shadow-md flex items-center justify-center gap-2"
+            >
+              <UserPlus className="w-4 h-4" />
+              <span>Cadastre-se</span>
+            </button>
+            <button
+              id="btn-sidebar-login"
+              onClick={() => onOpenAuthModal && onOpenAuthModal('login')}
+              className="w-full py-1.5 px-2 rounded-lg text-xs font-semibold text-[#bda998] hover:text-[#fdfaf6] hover:bg-[#20150e] text-center transition-colors block"
+            >
+              Já tem conta? <span className="text-[#e59a38] font-bold underline underline-offset-2">Entrar</span>
+            </button>
+          </div>
         )}
       </div>
 

@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { 
   ChevronLeft, 
   ChevronRight, 
+  ArrowLeft,
   Search, 
   X, 
   ArrowDownToLine, 
@@ -14,7 +15,9 @@ import {
   Phone,
   Music,
   ExternalLink,
-  ChevronDown
+  ChevronDown,
+  ShieldCheck,
+  Mic2
 } from 'lucide-react';
 import { ViewType, UserSession, UserRole } from '../types';
 
@@ -25,6 +28,7 @@ interface TopNavProps {
   activeFilter: string;
   onSelectFilter: (filter: string) => void;
   onOpenPromoteModal: () => void;
+  onOpenArtistCandidacyModal?: () => void;
   onToggleMobileSidebar: () => void;
   onNavigateBack: () => void;
   onNavigateForward: () => void;
@@ -34,6 +38,9 @@ interface TopNavProps {
   userSession?: UserSession | null;
   onOpenAuthModal?: (mode?: 'login' | 'register', role?: UserRole) => void;
   onLogout?: () => void;
+  onOpenAdminDashboard?: () => void;
+  onOpenAdminAccessModal?: () => void;
+  pendingCount?: number;
 }
 
 export const TopNav: React.FC<TopNavProps> = ({
@@ -43,6 +50,7 @@ export const TopNav: React.FC<TopNavProps> = ({
   activeFilter,
   onSelectFilter,
   onOpenPromoteModal,
+  onOpenArtistCandidacyModal,
   onToggleMobileSidebar,
   onNavigateBack,
   onNavigateForward,
@@ -50,7 +58,10 @@ export const TopNav: React.FC<TopNavProps> = ({
   canGoForward,
   userSession,
   onOpenAuthModal,
-  onLogout
+  onLogout,
+  onOpenAdminDashboard,
+  onOpenAdminAccessModal,
+  pendingCount = 0
 }) => {
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
   const profileMenuRef = useRef<HTMLDivElement>(null);
@@ -94,6 +105,19 @@ export const TopNav: React.FC<TopNavProps> = ({
             <Menu className="w-5 h-5" />
           </button>
 
+          {/* Botão de Voltar (Visível sempre que o usuário não estiver na página inicial) */}
+          {currentView !== 'home' && (
+            <button
+              id="btn-nav-back-to-home"
+              onClick={onNavigateBack}
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-[#26170e] hover:bg-[#e59a38] text-[#fdfaf6] hover:text-[#120d09] border border-[#e59a38]/40 hover:border-[#e59a38] rounded-full text-xs font-bold transition-all shadow-md group shrink-0 active:scale-95"
+              title="Voltar à página anterior"
+            >
+              <ArrowLeft className="w-4 h-4 text-[#e59a38] group-hover:text-[#120d09] transition-colors" />
+              <span>Voltar</span>
+            </button>
+          )}
+
           <div className="hidden sm:flex items-center gap-2">
             <button
               id="btn-history-back"
@@ -104,6 +128,7 @@ export const TopNav: React.FC<TopNavProps> = ({
                   ? 'bg-[#22160f] text-[#fdfaf6] hover:bg-[#301f14] cursor-pointer border border-[#332216]'
                   : 'bg-[#18110b] text-[#5e4b3e] cursor-not-allowed border border-transparent'
               }`}
+              title="Voltar"
             >
               <ChevronLeft className="w-5 h-5" />
             </button>
@@ -116,6 +141,7 @@ export const TopNav: React.FC<TopNavProps> = ({
                   ? 'bg-[#22160f] text-[#fdfaf6] hover:bg-[#301f14] cursor-pointer border border-[#332216]'
                   : 'bg-[#18110b] text-[#5e4b3e] cursor-not-allowed border border-transparent'
               }`}
+              title="Avançar"
             >
               <ChevronRight className="w-5 h-5" />
             </button>
@@ -147,15 +173,26 @@ export const TopNav: React.FC<TopNavProps> = ({
         </div>
 
         {/* Action CTAs */}
-        <div className="flex items-center gap-3">
-          <button
-            id="btn-top-promote-cta"
-            onClick={onOpenPromoteModal}
-            className="hidden sm:flex items-center gap-2 bg-[#e59a38] hover:bg-[#f5a746] active:scale-95 text-[#120d09] font-bold text-xs px-4 py-2 rounded-full transition-all shadow-md hover:scale-105"
-          >
-            <Sparkles className="w-3.5 h-3.5 fill-[#120d09]" />
-            <span>Divulgar Música</span>
-          </button>
+        <div className="flex items-center gap-2 sm:gap-3">
+          {userSession?.role === 'artist' ? (
+            <button
+              id="btn-top-promote-cta"
+              onClick={onOpenPromoteModal}
+              className="hidden sm:flex items-center gap-2 bg-[#e59a38] hover:bg-[#f5a746] active:scale-95 text-[#120d09] font-bold text-xs px-4 py-2 rounded-full transition-all shadow-md hover:scale-105"
+            >
+              <Sparkles className="w-3.5 h-3.5 fill-[#120d09]" />
+              <span>Divulgar Música</span>
+            </button>
+          ) : (
+            <button
+              id="btn-top-candidacy-cta"
+              onClick={onOpenArtistCandidacyModal}
+              className="hidden sm:flex items-center gap-2 bg-[#241710] hover:bg-[#e59a38] hover:text-[#120d09] border border-[#e59a38]/35 text-[#e59a38] active:scale-95 font-bold text-xs px-3.5 py-1.5 rounded-full transition-all shadow-sm"
+            >
+              <Mic2 className="w-3.5 h-3.5" />
+              <span>{userSession?.hasPendingCandidacy ? 'Candidatura em Análise' : 'Candidatura a Artista'}</span>
+            </button>
+          )}
 
           {/* User Profile / Auth Action */}
           {userSession ? (
@@ -223,7 +260,28 @@ export const TopNav: React.FC<TopNavProps> = ({
                   </div>
 
                   {/* Actions */}
-                  <div className="pt-2">
+                  <div className="pt-2 space-y-1">
+                    {(userSession.role === 'admin' || userSession.isAdmin) && (
+                      <button
+                        id="btn-dropdown-admin-panel"
+                        onClick={() => {
+                          setIsProfileMenuOpen(false);
+                          if (onOpenAdminDashboard) onOpenAdminDashboard();
+                        }}
+                        className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-bold text-[#e59a38] hover:bg-[#2e1d13] transition-colors"
+                      >
+                        <span className="flex items-center gap-1.5">
+                          <ShieldCheck className="w-3.5 h-3.5 text-[#e59a38]" />
+                          <span>Painel do Administrador</span>
+                        </span>
+                        {pendingCount > 0 && (
+                          <span className="bg-[#e59a38] text-[#120d09] text-[10px] px-1.5 rounded-full font-black">
+                            {pendingCount}
+                          </span>
+                        )}
+                      </button>
+                    )}
+
                     <button
                       id="btn-logout-dropdown"
                       onClick={() => {
@@ -244,24 +302,17 @@ export const TopNav: React.FC<TopNavProps> = ({
               <button
                 id="btn-top-login"
                 onClick={() => onOpenAuthModal && onOpenAuthModal('login')}
-                className="text-xs font-bold text-[#fdfaf6] hover:text-[#e59a38] px-3 py-1.5 rounded-full hover:bg-[#20150e] transition-colors"
+                className="text-xs font-bold text-[#fdfaf6] hover:text-[#e59a38] px-3.5 py-1.5 rounded-full hover:bg-[#20150e] border border-[#352317] hover:border-[#e59a38]/50 transition-colors"
               >
                 Entrar
-              </button>
-              <button
-                id="btn-top-register"
-                onClick={() => onOpenAuthModal && onOpenAuthModal('register')}
-                className="bg-[#e59a38] hover:bg-[#f5a746] text-[#120d09] font-black text-xs px-3.5 py-1.5 rounded-full transition-all shadow-md active:scale-95"
-              >
-                Cadastre-se
               </button>
             </div>
           )}
         </div>
       </div>
 
-      {/* Category Pills (Visible on Home and Search) */}
-      {(currentView === 'home' || currentView === 'search') && (
+      {/* Category Pills (Aparecem apenas na página inicial) */}
+      {currentView === 'home' && (
         <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none" id="category-pills">
           {filters.map((filter) => {
             const isSelected = activeFilter === filter.id;

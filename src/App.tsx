@@ -17,7 +17,10 @@ import {
   Playlist, 
   ViewType,
   UserSession,
-  UserRole
+  UserRole,
+  PendingSubmission,
+  ArtistCandidacy,
+  PlaybackMode
 } from './types';
 import { audioEngine, downloadTrackFile } from './utils/audioEngine';
 import { Sidebar } from './components/Sidebar';
@@ -28,13 +31,18 @@ import { PromoteTrackModal } from './components/PromoteTrackModal';
 import { LyricsModal } from './components/LyricsModal';
 import { QueueDrawer } from './components/QueueDrawer';
 import { CreatePlaylistModal } from './components/CreatePlaylistModal';
+import { AddToPlaylistModal } from './components/AddToPlaylistModal';
 import { ToastNotification } from './components/ToastNotification';
 import { AuthModal } from './components/AuthModal';
+import { AdminAccessModal } from './components/AdminAccessModal';
+import { ArtistCandidacyModal } from './components/ArtistCandidacyModal';
 import { 
   syncFavoritesToFirebase, 
   fetchFavoritesFromFirebase, 
   syncPlaylistsToFirebase, 
-  submitPromotionToFirebase 
+  submitPromotionToFirebase,
+  updateSubmissionStatusInFirebase,
+  fetchPendingSubmissionsFromFirebase
 } from './services/firebase';
 
 // Views
@@ -45,6 +53,7 @@ import { ReleasesView } from './components/views/ReleasesView';
 import { LibraryView } from './components/views/LibraryView';
 import { ArtistDetailView } from './components/views/ArtistDetailView';
 import { PlaylistDetailView } from './components/views/PlaylistDetailView';
+import { AdminDashboardView } from './components/views/AdminDashboardView';
 
 export default function App() {
   // Main Data States
@@ -95,6 +104,16 @@ export default function App() {
   const [isAuthModalOpen, setIsAuthModalOpen] = useState<boolean>(false);
   const [authModalMode, setAuthModalMode] = useState<'login' | 'register'>('register');
   const [authModalRole, setAuthModalRole] = useState<UserRole>('listener');
+  const [isArtistCandidacyOpen, setIsArtistCandidacyOpen] = useState<boolean>(false);
+
+  const handleCandidacySuccess = (candidacy: ArtistCandidacy) => {
+    setUserSession((prev) => {
+      if (!prev) return null;
+      const updated = { ...prev, hasPendingCandidacy: true };
+      localStorage.setItem('user_session', JSON.stringify(updated));
+      return updated;
+    });
+  };
 
   const handleOpenAuthModal = (mode: 'login' | 'register' = 'register', role: UserRole = 'listener') => {
     setAuthModalMode(mode);
@@ -143,6 +162,7 @@ export default function App() {
   const [isMuted, setIsMuted] = useState<boolean>(false);
   const [isShuffle, setIsShuffle] = useState<boolean>(false);
   const [isLoop, setIsLoop] = useState<boolean>(false);
+  const [playbackMode, setPlaybackMode] = useState<PlaybackMode>('all');
   const [queue, setQueue] = useState<Track[]>(() => INITIAL_TRACKS.slice(1, 4));
 
   // Navigation & View State
@@ -154,6 +174,53 @@ export default function App() {
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [activeFilter, setActiveFilter] = useState<string>('all');
 
+  // Pending Submissions for Admin Moderation
+  const [pendingSubmissions, setPendingSubmissions] = useState<PendingSubmission[]>(() => {
+    const saved = localStorage.getItem('nilson_pending_submissions');
+    if (saved) {
+      try {
+        return JSON.parse(saved);
+      } catch {}
+    }
+    return [
+      {
+        id: 'sub-init-1',
+        track: {
+          id: 'track-sub-demo-1',
+          title: 'Sonhos de Luanda',
+          artist: 'MC Valdemar',
+          album: 'Single Promocional',
+          duration: 215,
+          durationFormatted: '3:35',
+          audioUrl: 'https://cdn.freesound.org/previews/612/612604_5674468-lq.mp3',
+          coverUrl: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600&auto=format&fit=crop&q=80',
+          downloadsCount: 0,
+          playsCount: 42,
+          releaseDate: 'Novo Lançamento',
+          genre: 'Rap/Trap',
+          isPromoted: true,
+          promoTagline: 'Faixa aguardando aprovação oficial da direção Nil-Son Music',
+          promoBannerUrl: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600&auto=format&fit=crop&q=80',
+          isTrending: true,
+          filesize: '8.4 MB',
+          bitrate: '320 kbps',
+          bpm: 130
+        },
+        submittedBy: {
+          id: 'user-valdemar',
+          name: 'MC Valdemar',
+          role: 'artist',
+          whatsapp: '+244 923 456 789',
+          socialLink: 'instagram.com/mcvaldemar'
+        },
+        submittedAt: new Date(Date.now() - 3600000 * 5).toISOString(),
+        status: 'pending'
+      }
+    ];
+  });
+
+  const [isAdminAccessModalOpen, setIsAdminAccessModalOpen] = useState<boolean>(false);
+
   // Modals & UI Drawers
   const [isDownloadModalOpen, setIsDownloadModalOpen] = useState<boolean>(false);
   const [trackToDownload, setTrackToDownload] = useState<Track | null>(null);
@@ -161,6 +228,8 @@ export default function App() {
   const [isLyricsModalOpen, setIsLyricsModalOpen] = useState<boolean>(false);
   const [isQueueOpen, setIsQueueOpen] = useState<boolean>(false);
   const [isCreatePlaylistOpen, setIsCreatePlaylistOpen] = useState<boolean>(false);
+  const [isAddToPlaylistOpen, setIsAddToPlaylistOpen] = useState<boolean>(false);
+  const [trackForPlaylist, setTrackForPlaylist] = useState<Track | null>(null);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState<boolean>(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -181,6 +250,24 @@ export default function App() {
     localStorage.setItem('soundvault_downloads', JSON.stringify(downloadHistoryIds));
   }, [downloadHistoryIds]);
 
+  useEffect(() => {
+    localStorage.setItem('nilson_pending_submissions', JSON.stringify(pendingSubmissions));
+  }, [pendingSubmissions]);
+
+  // Load any pending submissions from Firebase Realtime Database
+  useEffect(() => {
+    fetchPendingSubmissionsFromFirebase().then((remoteSubs) => {
+      if (remoteSubs && remoteSubs.length > 0) {
+        setPendingSubmissions((prev) => {
+          const map = new Map<string, PendingSubmission>();
+          prev.forEach((s) => map.set(s.id, s));
+          remoteSubs.forEach((s) => map.set(s.id, s));
+          return Array.from(map.values());
+        });
+      }
+    }).catch(console.warn);
+  }, []);
+
   // Toast Helper
   const showToast = useCallback((msg: string) => {
     setToastMessage(msg);
@@ -188,25 +275,6 @@ export default function App() {
       setToastMessage((current) => (current === msg ? null : current));
     }, 3500);
   }, []);
-
-  // Audio Engine Lifecycle
-  useEffect(() => {
-    audioEngine.setCallbacks(
-      (time, dur) => {
-        setCurrentTime(time);
-        if (dur && !isNaN(dur) && dur > 0) {
-          setDuration(dur);
-        }
-      },
-      () => {
-        // Track ended handler
-        handleNextTrack();
-      },
-      (playing) => {
-        setIsPlaying(playing);
-      }
-    );
-  }, [currentTrack, queue, isShuffle, isLoop, tracks]);
 
   // Playback Control Handlers
   const handlePlayTrack = useCallback((track: Track) => {
@@ -242,7 +310,7 @@ export default function App() {
   }, [currentTrack, isPlaying, tracks, handlePlayTrack]);
 
   const handleNextTrack = useCallback(() => {
-    if (isLoop && currentTrack) {
+    if ((playbackMode === 'one' || isLoop) && currentTrack) {
       audioEngine.seek(0);
       audioEngine.playTrack(currentTrack.audioUrl, currentTrack.duration, currentTrack.bpm);
       return;
@@ -258,14 +326,33 @@ export default function App() {
     // Next from tracks list
     if (tracks.length === 0) return;
     let nextIndex = 0;
-    if (isShuffle) {
+    if (playbackMode === 'shuffle' || isShuffle) {
       nextIndex = Math.floor(Math.random() * tracks.length);
     } else if (currentTrack) {
       const currentIndex = tracks.findIndex((t) => t.id === currentTrack.id);
       nextIndex = (currentIndex + 1) % tracks.length;
     }
     handlePlayTrack(tracks[nextIndex]);
-  }, [queue, tracks, currentTrack, isLoop, isShuffle, handlePlayTrack]);
+  }, [queue, tracks, currentTrack, playbackMode, isLoop, isShuffle, handlePlayTrack]);
+
+  // Audio Engine Lifecycle
+  useEffect(() => {
+    audioEngine.setCallbacks(
+      (time, dur) => {
+        setCurrentTime(time);
+        if (dur && !isNaN(dur) && dur > 0) {
+          setDuration(dur);
+        }
+      },
+      () => {
+        // Track ended handler
+        handleNextTrack();
+      },
+      (playing) => {
+        setIsPlaying(playing);
+      }
+    );
+  }, [currentTrack, queue, isShuffle, isLoop, playbackMode, tracks, handleNextTrack]);
 
   const handlePrevTrack = useCallback(() => {
     if (currentTime > 3) {
@@ -298,17 +385,52 @@ export default function App() {
     audioEngine.toggleMute(nextMuted);
   }, [isMuted]);
 
+  // Botão único com diferentes funções: reproduzir todos -> reproduzir apenas 1 -> aleatório -> reproduzir todos
+  const handleCyclePlaybackMode = useCallback(() => {
+    setPlaybackMode((prev) => {
+      if (prev === 'all') {
+        audioEngine.setLoop(true);
+        setIsLoop(true);
+        setIsShuffle(false);
+        showToast('Modo: Reproduzir apenas 1 🔂');
+        return 'one';
+      } else if (prev === 'one') {
+        audioEngine.setLoop(false);
+        setIsLoop(false);
+        setIsShuffle(true);
+        showToast('Modo: Aleatório 🔀');
+        return 'shuffle';
+      } else {
+        audioEngine.setLoop(false);
+        setIsLoop(false);
+        setIsShuffle(false);
+        showToast('Modo: Reproduzir todos 🔁');
+        return 'all';
+      }
+    });
+  }, [showToast]);
+
   const handleToggleShuffle = useCallback(() => {
-    setIsShuffle((prev) => !prev);
-    showToast(!isShuffle ? 'Ordem aleatória ativada' : 'Ordem aleatória desativada');
-  }, [isShuffle, showToast]);
+    setPlaybackMode((prev) => {
+      const next = prev === 'shuffle' ? 'all' : 'shuffle';
+      setIsShuffle(next === 'shuffle');
+      setIsLoop(false);
+      audioEngine.setLoop(false);
+      showToast(next === 'shuffle' ? 'Modo: Aleatório 🔀' : 'Modo: Reproduzir todos 🔁');
+      return next;
+    });
+  }, [showToast]);
 
   const handleToggleLoop = useCallback(() => {
-    const next = !isLoop;
-    setIsLoop(next);
-    audioEngine.setLoop(next);
-    showToast(next ? 'Repetição de faixa ativada' : 'Repetição de faixa desativada');
-  }, [isLoop, showToast]);
+    setPlaybackMode((prev) => {
+      const next = prev === 'one' ? 'all' : 'one';
+      setIsLoop(next === 'one');
+      setIsShuffle(false);
+      audioEngine.setLoop(next === 'one');
+      showToast(next === 'one' ? 'Modo: Reproduzir apenas 1 🔂' : 'Modo: Reproduzir todos 🔁');
+      return next;
+    });
+  }, [showToast]);
 
   // Auth session callbacks
   const handleAuthSuccess = useCallback((session: UserSession, isNewRegister?: boolean) => {
@@ -355,7 +477,7 @@ export default function App() {
   // Likes & Favorites (requiring auth for persistent account sync)
   const handleToggleLike = useCallback((trackId: string) => {
     if (!userSession) {
-      showToast('Entre ou cadastre-se para favoritar músicas');
+      showToast('Apenas inscritos podem curtir músicas. Inicie sessão ou cadastre-se!');
       handleOpenAuthModal('register');
       return;
     }
@@ -374,7 +496,7 @@ export default function App() {
       syncFavoritesToFirebase(userSession.id, arr).catch(console.warn);
       return next;
     });
-  }, [userSession, showToast]);
+  }, [userSession, showToast, handleOpenAuthModal]);
 
   // Queue Operations
   const handleAddToQueue = useCallback((track: Track) => {
@@ -425,21 +547,59 @@ export default function App() {
     setHistoryIndex((prev) => prev + 1);
   }, [historyIndex]);
 
-  // Add Custom Track (Artist Promote / New Release)
-  const handlePromoteTrackSubmit = useCallback((newTrack: Track) => {
+  // Handle Pending Track Submission (Artists / Users -> WhatsApp Support & Admin Review)
+  const handlePendingTrackSubmit = useCallback((submission: PendingSubmission) => {
+    setPendingSubmissions((prev) => [submission, ...prev]);
+    showToast(`Música submetida com sucesso! Redirecionando para o WhatsApp oficial (+244 948 352 425)... 📲`);
+  }, [showToast]);
+
+  // Direct Publish Track (Exclusive for Administrator)
+  const handleDirectPublishTrack = useCallback((newTrack: Track) => {
     const releaseTrack: Track = {
       ...newTrack,
       isPromoted: true,
-      releaseDate: 'Novo Lançamento',
-      promoTagline: newTrack.promoTagline || 'NOVO LANÇAMENTO OFICIAL NO NIL-SON • DISPONÍVEL AGORA',
+      releaseDate: 'Lançamento Oficial',
+      promoTagline: newTrack.promoTagline || 'PUBLICAÇÃO OFICIAL DO ADMINISTRADOR • NIL-SON MUSIC',
     };
     setTracks((prev) => [releaseTrack, ...prev]);
-    // Sincroniza pedido no Firebase Realtime Database
-    submitPromotionToFirebase(releaseTrack, userSession).catch(console.warn);
     handlePlayTrack(releaseTrack);
     navigateTo('releases');
-    showToast(`"${releaseTrack.title}" adicionada como Novo Lançamento! 🚀`);
-  }, [userSession, handlePlayTrack, navigateTo, showToast]);
+    showToast(`Faixa "${releaseTrack.title}" publicada diretamente pelo Administrador! 🚀`);
+  }, [handlePlayTrack, navigateTo, showToast]);
+
+  // Admin approves submission from pending list
+  const handleApproveSubmission = useCallback((submission: PendingSubmission) => {
+    // 1. Atualiza status da submissão
+    setPendingSubmissions((prev) =>
+      prev.map((s) => (s.id === submission.id ? { ...s, status: 'approved' as const } : s))
+    );
+    updateSubmissionStatusInFirebase(submission.id, 'approved').catch(console.warn);
+
+    // 2. Adiciona e publica a música no catálogo público da Nil-Son
+    const approvedTrack: Track = {
+      ...submission.track,
+      isPromoted: true,
+      releaseDate: 'Lançamento Oficial',
+      promoTagline: submission.track.promoTagline || 'LANÇAMENTO OFICIAL APROVADO PELA DIREÇÃO NIL-SON',
+    };
+    setTracks((prev) => [approvedTrack, ...prev.filter((t) => t.id !== approvedTrack.id)]);
+    showToast(`Música "${approvedTrack.title}" aprovada e publicada no catálogo oficial! ✅`);
+  }, [showToast]);
+
+  // Admin rejects submission
+  const handleRejectSubmission = useCallback((submissionId: string, reason?: string) => {
+    setPendingSubmissions((prev) =>
+      prev.map((s) => (s.id === submissionId ? { ...s, status: 'rejected' as const, notes: reason } : s))
+    );
+    updateSubmissionStatusInFirebase(submissionId, 'rejected', reason).catch(console.warn);
+    showToast('Pedido de publicação recusado pelo Administrador.');
+  }, [showToast]);
+
+  // Admin deletes published track from active catalog
+  const handleDeletePublishedTrack = useCallback((trackId: string) => {
+    setTracks((prev) => prev.filter((t) => t.id !== trackId));
+    showToast('Faixa removida do catálogo pelo Administrador.');
+  }, [showToast]);
 
   // Set any track as new release
   const handleSetAsNewRelease = useCallback((track: Track) => {
@@ -458,12 +618,75 @@ export default function App() {
   // Create Playlist & Open Handler
   const handleOpenCreatePlaylist = useCallback(() => {
     if (!userSession) {
-      showToast('Entre ou cadastre-se para criar playlists');
+      showToast('Apenas inscritos podem criar playlists. Inicie sessão ou cadastre-se!');
       handleOpenAuthModal('register');
       return;
     }
     setIsCreatePlaylistOpen(true);
-  }, [userSession, showToast]);
+  }, [userSession, showToast, handleOpenAuthModal]);
+
+  const handleOpenAddToPlaylist = useCallback((track: Track) => {
+    if (!userSession) {
+      showToast('Apenas inscritos podem adicionar músicas à playlist. Inicie sessão ou cadastre-se!');
+      handleOpenAuthModal('register');
+      return;
+    }
+    setTrackForPlaylist(track);
+    setIsAddToPlaylistOpen(true);
+  }, [userSession, showToast, handleOpenAuthModal]);
+
+  const handleToggleTrackInPlaylist = useCallback((playlistId: string, trackId: string) => {
+    if (!userSession) {
+      showToast('Apenas inscritos podem gerenciar playlists.');
+      handleOpenAuthModal('register');
+      return;
+    }
+    setPlaylists((prev) => {
+      const target = prev.find(p => p.id === playlistId);
+      if (!target) return prev;
+      const alreadyIn = target.trackIds.includes(trackId);
+      let updatedTrackIds: string[];
+      if (alreadyIn) {
+        updatedTrackIds = target.trackIds.filter(id => id !== trackId);
+        showToast(`Música removida da playlist "${target.title}"`);
+      } else {
+        updatedTrackIds = [...target.trackIds, trackId];
+        showToast(`Música adicionada à playlist "${target.title}"! 🎵`);
+      }
+      const updated = prev.map(p => p.id === playlistId ? { ...p, trackIds: updatedTrackIds } : p);
+      if (userSession) {
+        const customOnly = updated.filter(p => p.isCustom);
+        localStorage.setItem(`user_${userSession.id}_playlists`, JSON.stringify(customOnly));
+        syncPlaylistsToFirebase(userSession.id, updated).catch(console.warn);
+      }
+      return updated;
+    });
+  }, [userSession, showToast, handleOpenAuthModal]);
+
+  const handleCreateAndAddToPlaylist = useCallback((title: string, trackId: string) => {
+    if (!userSession) {
+      showToast('Apenas inscritos podem criar ou adicionar a playlists.');
+      handleOpenAuthModal('register');
+      return;
+    }
+    const newPlaylist: Playlist = {
+      id: `playlist-${Date.now()}`,
+      title: title.trim(),
+      description: `Playlist criada por ${userSession.name}`,
+      coverUrl: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=600&auto=format&fit=crop&q=80',
+      trackIds: [trackId],
+      isCustom: true,
+      createdAt: new Date().toISOString()
+    };
+    setPlaylists((prev) => {
+      const updated = [newPlaylist, ...prev];
+      const customOnly = updated.filter(p => p.isCustom);
+      localStorage.setItem(`user_${userSession.id}_playlists`, JSON.stringify(customOnly));
+      syncPlaylistsToFirebase(userSession.id, updated).catch(console.warn);
+      return updated;
+    });
+    showToast(`Playlist "${newPlaylist.title}" criada e música adicionada! 🎉`);
+  }, [userSession, showToast, handleOpenAuthModal]);
 
   const handleCreatePlaylist = useCallback((newPlaylist: Playlist) => {
     setPlaylists((prev) => {
@@ -496,6 +719,8 @@ export default function App() {
       const newIndex = historyIndex - 1;
       setHistoryIndex(newIndex);
       setCurrentView(navHistory[newIndex]);
+    } else {
+      setCurrentView('home');
     }
   }, [historyIndex, navHistory]);
 
@@ -517,9 +742,17 @@ export default function App() {
     return tracks.filter((t) => t.genre.toLowerCase().includes(activeFilter.toLowerCase()));
   }, [tracks, activeFilter]);
 
-  // Promoted Track of the Week
+  // Promoted Track of the Week & Carousel Tracks
   const promotedTrack = useMemo(() => {
     return tracks.find((t) => t.isPromoted) || tracks[0];
+  }, [tracks]);
+
+  const promotedTracks = useMemo(() => {
+    const promoted = tracks.filter((t) => t.isPromoted);
+    if (promoted.length >= 4) return promoted;
+    const trending = tracks.filter((t) => !t.isPromoted && t.isTrending);
+    const others = tracks.filter((t) => !t.isPromoted && !t.isTrending);
+    return [...promoted, ...trending, ...others].slice(0, 6);
   }, [tracks]);
 
   // Liked tracks objects
@@ -577,9 +810,11 @@ export default function App() {
             playlists={playlists}
             likedCount={likedTrackIds.size}
             onOpenPromoteModal={() => setIsPromoteModalOpen(true)}
+            onOpenArtistCandidacyModal={() => setIsArtistCandidacyOpen(true)}
             onCreatePlaylist={handleOpenCreatePlaylist}
             userSession={userSession}
             onOpenAuthModal={handleOpenAuthModal}
+            pendingCount={pendingSubmissions.filter((s) => s.status === 'pending').length}
           />
         </div>
 
@@ -599,12 +834,17 @@ export default function App() {
                   setIsMobileSidebarOpen(false);
                   setIsPromoteModalOpen(true);
                 }}
+                onOpenArtistCandidacyModal={() => {
+                  setIsMobileSidebarOpen(false);
+                  setIsArtistCandidacyOpen(true);
+                }}
                 onCreatePlaylist={() => {
                   setIsMobileSidebarOpen(false);
                   handleOpenCreatePlaylist();
                 }}
                 userSession={userSession}
                 onOpenAuthModal={handleOpenAuthModal}
+                pendingCount={pendingSubmissions.filter((s) => s.status === 'pending').length}
               />
             </div>
           </div>
@@ -625,15 +865,19 @@ export default function App() {
             activeFilter={activeFilter}
             onSelectFilter={setActiveFilter}
             onOpenPromoteModal={() => setIsPromoteModalOpen(true)}
+            onOpenArtistCandidacyModal={() => setIsArtistCandidacyOpen(true)}
             onToggleMobileSidebar={() => setIsMobileSidebarOpen(!isMobileSidebarOpen)}
             onNavigateBack={handleNavigateBack}
             onNavigateForward={handleNavigateForward}
-            canGoBack={historyIndex > 0}
+            canGoBack={historyIndex > 0 || currentView !== 'home'}
             canGoForward={historyIndex < navHistory.length - 1}
             totalDownloadsCount={totalDownloadsToday}
             userSession={userSession}
             onOpenAuthModal={handleOpenAuthModal}
             onLogout={handleLogout}
+            onOpenAdminDashboard={() => navigateTo('admin-dashboard')}
+            onOpenAdminAccessModal={() => setIsAdminAccessModalOpen(true)}
+            pendingCount={pendingSubmissions.filter((s) => s.status === 'pending').length}
           />
 
           {/* Central Scrollable Container */}
@@ -641,13 +885,18 @@ export default function App() {
             {/* 1. Home View */}
             {currentView === 'home' && (
               <HomeView
+                activeFilter={activeFilter}
+                onSelectFilter={setActiveFilter}
                 promotedTrack={promotedTrack}
+                promotedTracks={promotedTracks}
                 tracks={filteredTracks}
                 artists={artists}
                 genres={genres}
                 currentTrack={currentTrack}
                 isPlaying={isPlaying}
                 likedTrackIds={likedTrackIds}
+                playbackMode={playbackMode}
+                onCyclePlaybackMode={handleCyclePlaybackMode}
                 onPlayToggle={handlePlayTrack}
                 onOpenDownloadModal={handleOpenDownloadModal}
                 onToggleLike={handleToggleLike}
@@ -655,6 +904,7 @@ export default function App() {
                 onShare={handleShareTrack}
                 onNavigate={navigateTo}
                 onSelectArtist={(artistId) => navigateTo('artist-detail', artistId)}
+                onAddToPlaylist={handleOpenAddToPlaylist}
               />
             )}
 
@@ -736,6 +986,7 @@ export default function App() {
                       <img 
                         src={genre.imageUrl} 
                         alt={genre.name}
+                        referrerPolicy="no-referrer"
                         className="absolute -bottom-2 -right-4 w-24 h-24 rounded-lg object-cover shadow-2xl rotate-[25deg]"
                       />
                     </div>
@@ -796,6 +1047,7 @@ export default function App() {
                 onOpenDownloadModal={handleOpenDownloadModal}
                 onToggleLike={handleToggleLike}
                 onShare={handleShareTrack}
+                onNavigateBack={handleNavigateBack}
               />
             )}
 
@@ -810,6 +1062,22 @@ export default function App() {
                 onPlayToggle={handlePlayTrack}
                 onOpenDownloadModal={handleOpenDownloadModal}
                 onToggleLike={handleToggleLike}
+              />
+            )}
+
+            {/* 10. Admin Dashboard View (Official Moderation & Publishing) */}
+            {currentView === 'admin-dashboard' && (
+              <AdminDashboardView
+                pendingSubmissions={pendingSubmissions}
+                allTracks={tracks}
+                currentTrack={currentTrack}
+                isPlaying={isPlaying}
+                onPlayToggle={handlePlayTrack}
+                onApproveSubmission={handleApproveSubmission}
+                onRejectSubmission={handleRejectSubmission}
+                onDeletePublishedTrack={handleDeletePublishedTrack}
+                onOpenDirectPublishModal={() => setIsPromoteModalOpen(true)}
+                userSession={userSession}
               />
             )}
           </div>
@@ -829,6 +1097,8 @@ export default function App() {
         isLiked={currentTrack ? likedTrackIds.has(currentTrack.id) : false}
         isLyricsOpen={isLyricsModalOpen}
         isQueueOpen={isQueueOpen}
+        playbackMode={playbackMode}
+        onCyclePlaybackMode={handleCyclePlaybackMode}
         onPlayPause={handlePlayPause}
         onPrev={handlePrevTrack}
         onNext={handleNextTrack}
@@ -842,6 +1112,7 @@ export default function App() {
         onToggleQueue={() => setIsQueueOpen(!isQueueOpen)}
         onOpenDownloadModal={handleOpenDownloadModal}
         onSetAsNewRelease={handleSetAsNewRelease}
+        onOpenAddToPlaylist={handleOpenAddToPlaylist}
       />
 
       {/* Drawers and Modals */}
@@ -873,16 +1144,42 @@ export default function App() {
       <PromoteTrackModal
         isOpen={isPromoteModalOpen}
         onClose={() => setIsPromoteModalOpen(false)}
-        onSubmitTrack={handlePromoteTrackSubmit}
+        onSubmitPendingTrack={handlePendingTrackSubmit}
+        onDirectPublishTrack={handleDirectPublishTrack}
         onShowToast={showToast}
         userSession={userSession}
         onOpenAuthModal={handleOpenAuthModal}
       />
 
+      {/* Modal de Candidatura a Artista (Para utilizadores não-artistas) */}
+      {isArtistCandidacyOpen && (
+        <ArtistCandidacyModal
+          userSession={userSession}
+          onClose={() => setIsArtistCandidacyOpen(false)}
+          onSuccess={handleCandidacySuccess}
+          onShowToast={showToast}
+        />
+      )}
+
       <CreatePlaylistModal
         isOpen={isCreatePlaylistOpen}
         onClose={() => setIsCreatePlaylistOpen(false)}
         onCreate={handleCreatePlaylist}
+      />
+
+      {/* Modal de Adicionar à Playlist (Apenas inscritos) */}
+      <AddToPlaylistModal
+        isOpen={isAddToPlaylistOpen}
+        onClose={() => {
+          setIsAddToPlaylistOpen(false);
+          setTrackForPlaylist(null);
+        }}
+        track={trackForPlaylist}
+        playlists={playlists}
+        userSession={userSession}
+        onToggleTrackInPlaylist={handleToggleTrackInPlaylist}
+        onCreateAndAdd={handleCreateAndAddToPlaylist}
+        onOpenAuthModal={handleOpenAuthModal}
       />
 
       {/* Modal de Autenticação e Perfil Nil-Son */}
@@ -892,6 +1189,17 @@ export default function App() {
         onAuthSuccess={handleAuthSuccess}
         initialMode={authModalMode}
         initialRole={authModalRole}
+      />
+
+      {/* Modal de Acesso do Administrador */}
+      <AdminAccessModal
+        isOpen={isAdminAccessModalOpen}
+        onClose={() => setIsAdminAccessModalOpen(false)}
+        onSuccess={(adminSession) => {
+          setUserSession(adminSession);
+          navigateTo('admin-dashboard');
+        }}
+        onShowToast={showToast}
       />
 
       {/* Global Toast Notification */}
