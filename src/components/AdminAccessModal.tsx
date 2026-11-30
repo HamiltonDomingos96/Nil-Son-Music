@@ -1,11 +1,11 @@
-import React, { useState } from 'react';
-import { Shield, Key, Lock, AlertCircle, CheckCircle, X } from 'lucide-react';
-import { UserSession } from '../types';
+import React, { useState, useEffect } from 'react';
+import { Shield, Key, AlertCircle, X, Lock } from 'lucide-react';
+import { fetchAdminAuthStatus, loginAdminPasscode, setupAdminPasscode } from '../services/api';
 
 interface AdminAccessModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSuccess: (adminSession: UserSession) => void;
+  onSuccess: (token: string, adminName: string) => void;
   onShowToast: (msg: string) => void;
 }
 
@@ -13,108 +13,176 @@ export const AdminAccessModal: React.FC<AdminAccessModalProps> = ({
   isOpen,
   onClose,
   onSuccess,
-  onShowToast
+  onShowToast,
 }) => {
   const [passkey, setPasskey] = useState('');
+  const [confirmPasskey, setConfirmPasskey] = useState('');
+  const [needsSetup, setNeedsSetup] = useState(false);
+  const [isOffline, setIsOffline] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setError(null);
+    fetchAdminAuthStatus().then((st) => {
+      setNeedsSetup(st.needsSetup);
+      setIsOffline(Boolean(st.offline));
+    });
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
-  const handleVerify = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
 
-    // Chaves válidas de Administrador
-    const cleanKey = passkey.trim().toLowerCase();
-    if (cleanKey === 'nilson2026' || cleanKey === 'admin' || cleanKey === 'hamiltondomingos703@gmail.com') {
-      const adminSession: UserSession = {
-        id: 'admin-master',
-        name: 'Administrador Nil-Son',
-        role: 'admin',
-        isAdmin: true,
-        email: 'hamiltondomingos703@gmail.com',
-        registeredAt: new Date().toISOString()
-      };
-      localStorage.setItem('user_session', JSON.stringify(adminSession));
-      onSuccess(adminSession);
-      onShowToast('Acesso de Administrador Concedido! 🛡️');
-      onClose();
-    } else {
-      setError('Chave de segurança incorreta. Apenas a administração tem acesso.');
+    if (isOffline) {
+      setError('Servidor de autenticação administrativo indisponível neste ambiente estático.');
+      return;
+    }
+
+    if (needsSetup) {
+      if (passkey.trim().length < 6) {
+        setError('A palavra-passe inicial deve ter pelo menos 6 caracteres.');
+        return;
+      }
+      if (passkey !== confirmPasskey) {
+        setError('As palavras-passe não coincidem.');
+        return;
+      }
+      setIsLoading(true);
+      try {
+        const res = await setupAdminPasscode(passkey.trim());
+        if (res.ok && res.token) {
+          onShowToast('Palavra-passe administrativa definida e sessão iniciada.');
+          onSuccess(res.token, res.name || 'Administrador Nil-Son');
+          setPasskey('');
+          setConfirmPasskey('');
+          onClose();
+        } else {
+          setError(res.error || 'Erro ao configurar palavra-passe.');
+        }
+      } catch {
+        setError('Erro de ligação ao servidor.');
+      } finally {
+        setIsLoading(false);
+      }
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      const res = await loginAdminPasscode(passkey.trim());
+      if (res.ok && res.token) {
+        onShowToast('Sessão administrativa iniciada.');
+        onSuccess(res.token, res.name || 'Administrador Nil-Son');
+        setPasskey('');
+        onClose();
+      } else {
+        if (res.needsSetup) setNeedsSetup(true);
+        setError(res.error || 'Palavra-passe administrativa incorreta.');
+      }
+    } catch {
+      setError('Erro de ligação ao servidor.');
+    } finally {
+      setIsLoading(false);
     }
   };
 
   return (
-    <div 
-      className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in duration-150 text-left"
+    <div
+      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
       onClick={onClose}
     >
-      <div 
-        className="bg-[#18110b] border border-[#e59a38]/40 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl relative"
+      <div
+        className="bg-[#191919] border border-white/10 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="p-6 bg-gradient-to-r from-[#2e190d] via-[#1a110a] to-[#120d09] border-b border-[#382417] flex items-center justify-between">
+        <div className="p-5 border-b border-white/10 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-[#e59a38] text-[#120d09] flex items-center justify-center">
-              <Shield className="w-5 h-5 fill-[#120d09]" />
+            <div className="w-10 h-10 rounded-xl bg-[#FFD600] text-[#101010] flex items-center justify-center">
+              <Shield className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-lg font-black text-white">Acesso do Administrador</h2>
-              <p className="text-xs text-[#bda998]">Controle e Publicação de Músicas</p>
+              <h2 className="text-base font-bold text-white">
+                {needsSetup ? 'Configurar Acesso Admin' : 'Acesso Administrativo'}
+              </h2>
+              <p className="text-xs text-[#A1A1A1]">NIL-SON MUSIC · Área Restrita</p>
             </div>
           </div>
-          <button 
+          <button
+            type="button"
             onClick={onClose}
-            className="p-2 rounded-full text-[#bda998] hover:text-white hover:bg-white/10 transition-colors"
+            aria-label="Fechar"
+            className="p-2 rounded-xl text-[#A1A1A1] hover:text-white hover:bg-[#202020]"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <form onSubmit={handleVerify} className="p-6 space-y-4">
-          <div className="p-3 bg-[#e59a38]/10 border border-[#e59a38]/20 rounded-xl text-xs text-[#ded0c5] space-y-1">
-            <p className="font-bold text-[#e59a38] flex items-center gap-1.5">
-              <Lock className="w-3.5 h-3.5" />
-              Área Restrita da Direção
-            </p>
-            <p className="text-[11px] text-[#bda998]">
-              Apenas administradores podem avaliar, aprovar e publicar faixas oficiais no catálogo da plataforma.
+        <form onSubmit={handleSubmit} className="p-5 space-y-4">
+          <div className="p-3.5 rounded-xl bg-[#202020] border border-white/10 text-xs text-[#A1A1A1] flex items-start gap-2.5">
+            <Lock className="w-4 h-4 text-[#FFD600] shrink-0 mt-0.5" />
+            <p>
+              {needsSetup
+                ? 'Primeira execução detectada. Defina a palavra-passe mestra para proteger o painel administrativo e o processamento de assinatura sonora.'
+                : 'Introduza a palavra-passe administrativa verificada no servidor para gerir músicas, assinatura sonora, blog e anúncios.'}
             </p>
           </div>
 
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-[#ded0c5] mb-1.5">
-              Chave de Acesso / Senha do Admin
+            <label className="block text-xs font-semibold text-white mb-1.5">
+              {needsSetup ? 'Definir Palavra-passe Admin' : 'Palavra-passe Administrativa'}
             </label>
             <div className="relative">
-              <Key className="w-4 h-4 text-[#e59a38] absolute left-3 top-3" />
+              <Key className="w-4 h-4 text-[#A1A1A1] absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="password"
                 required
                 autoFocus
-                placeholder="Insira a chave (ex: nilson2026)"
                 value={passkey}
                 onChange={(e) => setPasskey(e.target.value)}
-                className="w-full bg-[#120d09] border border-[#3d2719] rounded-xl pl-9 pr-3 py-2.5 text-sm text-white placeholder:text-[#6e5442] focus:outline-none focus:border-[#e59a38]"
+                placeholder="Mínimo 6 caracteres"
+                className="w-full h-11 bg-[#101010] border border-white/10 focus:border-[#FFD600] rounded-xl pl-10 pr-4 text-sm text-white outline-none"
               />
             </div>
           </div>
 
+          {needsSetup && (
+            <div>
+              <label className="block text-xs font-semibold text-white mb-1.5">
+                Confirmar Palavra-passe
+              </label>
+              <input
+                type="password"
+                required
+                value={confirmPasskey}
+                onChange={(e) => setConfirmPasskey(e.target.value)}
+                placeholder="Repita a palavra-passe"
+                className="w-full h-11 bg-[#101010] border border-white/10 focus:border-[#FFD600] rounded-xl px-4 text-sm text-white outline-none"
+              />
+            </div>
+          )}
+
           {error && (
-            <div className="p-3 bg-rose-500/15 border border-rose-500/30 rounded-xl flex items-center gap-2 text-xs text-rose-300">
-              <AlertCircle className="w-4 h-4 shrink-0" />
+            <div className="p-3 rounded-xl bg-red-950/50 border border-red-800/60 flex items-center gap-2 text-xs text-red-200">
+              <AlertCircle className="w-4 h-4 shrink-0 text-red-400" />
               <span>{error}</span>
             </div>
           )}
 
-          <div className="pt-2">
-            <button
-              type="submit"
-              className="w-full py-3 bg-[#e59a38] hover:bg-[#f5a746] active:scale-95 text-[#120d09] font-black text-sm rounded-xl transition-all shadow-lg"
-            >
-              Verificar e Entrar como Administrador
-            </button>
-          </div>
+          <button
+            type="submit"
+            disabled={isLoading}
+            className="w-full h-11 rounded-xl bg-[#FFD600] hover:brightness-105 text-[#101010] font-semibold text-sm transition-all disabled:opacity-60"
+          >
+            {isLoading
+              ? 'A verificar...'
+              : needsSetup
+              ? 'Guardar e Entrar no Painel'
+              : 'Entrar no Painel Administrativo'}
+          </button>
         </form>
       </div>
     </div>

@@ -1,8 +1,8 @@
 import React from 'react';
-import { CheckCircle2, ArrowDownToLine, Radio, Play, Heart, Share2, Sparkles, Users } from 'lucide-react';
+import { CheckCircle2, Play, ArrowLeft, ExternalLink } from 'lucide-react';
 import { Artist, Track } from '../../types';
 import { TrackRow } from '../TrackRow';
-import { TrackCard } from '../TrackCard';
+import { CoverArt } from '../CoverArt';
 
 interface ArtistDetailViewProps {
   artist: Artist;
@@ -11,10 +11,10 @@ interface ArtistDetailViewProps {
   isPlaying: boolean;
   likedTrackIds: Set<string>;
   onPlayToggle: (track: Track) => void;
+  onOpenTrack: (track: Track) => void;
   onOpenDownloadModal: (track: Track) => void;
   onToggleLike: (trackId: string) => void;
-  onShare: (track: Track) => void;
-  onNavigateBack?: () => void;
+  onNavigateBack: () => void;
 }
 
 export const ArtistDetailView: React.FC<ArtistDetailViewProps> = ({
@@ -24,75 +24,110 @@ export const ArtistDetailView: React.FC<ArtistDetailViewProps> = ({
   isPlaying,
   likedTrackIds,
   onPlayToggle,
+  onOpenTrack,
   onOpenDownloadModal,
   onToggleLike,
-  onShare,
+  onNavigateBack,
 }) => {
-  const artistTracks = tracks.filter(t => t.artistId === artist.id || t.artist.toLowerCase().includes(artist.name.toLowerCase()));
+  const artistTracks = tracks.filter(
+    (t) =>
+      t.artistId === artist.id ||
+      t.artist.toLowerCase().includes(artist.name.toLowerCase())
+  );
+
+  const totalPlays = artistTracks.reduce((acc, t) => acc + t.playsCount, 0) + artist.totalPlays;
+  const totalDownloads = artistTracks.reduce((acc, t) => acc + t.downloadsCount, 0) + artist.totalDownloads;
 
   return (
-    <div id="view-artist-detail" className="space-y-8 pb-20">
-      {/* Artist Hero Header */}
-      <div className="relative rounded-2xl overflow-hidden min-h-[280px] flex flex-col justify-end p-8 border border-white/10 shadow-2xl">
-        <div 
-          className="absolute inset-0 bg-cover bg-center"
-          style={{ backgroundImage: `url(${artist.coverUrl})` }}
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#120d09] via-[#120d09]/85 to-transparent" />
+    <div className="space-y-8 pb-8">
+      <button
+        type="button"
+        onClick={onNavigateBack}
+        className="inline-flex items-center gap-2 text-xs font-semibold text-[#A1A1A1] hover:text-white transition-colors"
+      >
+        <ArrowLeft className="w-4 h-4" />
+        <span>Voltar</span>
+      </button>
 
-        <div className="relative z-10 space-y-3 max-w-2xl">
-          <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-5 h-5 text-[#e59a38]" />
-            <span className="text-xs font-bold uppercase tracking-wider text-white">Artista Verificado</span>
+      {/* Artist Profile Header */}
+      <section className="rounded-3xl bg-[#191919] border border-white/10 p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center gap-6">
+        <div className="w-28 h-28 sm:w-36 sm:h-36 rounded-full overflow-hidden shrink-0 bg-[#202020] border border-white/10">
+          <CoverArt src={artist.avatarUrl} alt={artist.name} rounded="rounded-full" />
+        </div>
+
+        <div className="flex-1 space-y-3 min-w-0">
+          <div className="flex items-center gap-2 text-xs text-[#FFD600] font-semibold">
+            {artist.verified && <CheckCircle2 className="w-4 h-4" />}
+            <span>Perfil de Artista · {artist.genres.join(' · ')}</span>
           </div>
-          
-          <h1 className="text-4xl md:text-6xl font-black text-white tracking-tight leading-none">
+
+          <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
             {artist.name}
           </h1>
 
-          <div className="flex flex-wrap items-center gap-3 text-xs text-[#ded0c5] font-medium">
-            <span className="px-2.5 py-0.5 rounded-full bg-[#e59a38]/20 border border-[#e59a38]/30 text-[#e59a38] font-bold">
-              {artist.genres.join(' • ')}
+          <p className="text-sm text-[#A1A1A1] max-w-2xl leading-relaxed">{artist.bio}</p>
+
+          <div className="flex flex-wrap items-center gap-6 pt-1 text-xs text-[#A1A1A1]">
+            <span>
+              <strong className="font-mono-tabular text-white">{artistTracks.length}</strong> músicas
             </span>
-            <span className="text-[#bda998]">•</span>
-            <span className="text-[#ded0c5]">{artistTracks.length} faixas disponíveis</span>
+            <span>
+              <strong className="font-mono-tabular text-white">{totalPlays.toLocaleString('pt-PT')}</strong> reproduções
+            </span>
+            <span>
+              <strong className="font-mono-tabular text-white">{totalDownloads.toLocaleString('pt-PT')}</strong> downloads
+            </span>
           </div>
 
-          <p className="text-xs md:text-sm text-[#ded0c5] max-w-xl line-clamp-2">
-            {artist.bio}
-          </p>
+          {/* Social Links & Play Button */}
+          <div className="flex flex-wrap items-center gap-3 pt-2">
+            {artistTracks[0] && (
+              <button
+                type="button"
+                onClick={() => onPlayToggle(artistTracks[0])}
+                className="h-10 px-5 rounded-xl bg-[#FFD600] text-[#101010] font-semibold text-xs flex items-center gap-2 hover:brightness-105 transition-all"
+              >
+                <Play className="w-4 h-4 fill-[#101010]" />
+                <span>Ouvir Músicas</span>
+              </button>
+            )}
+
+            {artist.socialLinks?.instagram && (
+              <a
+                href={artist.socialLinks.instagram}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="h-10 px-4 rounded-xl bg-[#202020] border border-white/10 text-xs font-medium text-white hover:border-[#FFD600] flex items-center gap-1.5"
+              >
+                <span>Instagram</span>
+                <ExternalLink className="w-3.5 h-3.5 text-[#A1A1A1]" />
+              </a>
+            )}
+            {artist.socialLinks?.youtube && (
+              <a
+                href={artist.socialLinks.youtube}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="h-10 px-4 rounded-xl bg-[#202020] border border-white/10 text-xs font-medium text-white hover:border-[#FFD600] flex items-center gap-1.5"
+              >
+                <span>YouTube</span>
+                <ExternalLink className="w-3.5 h-3.5 text-[#A1A1A1]" />
+              </a>
+            )}
+          </div>
         </div>
-      </div>
+      </section>
 
-      {/* Action Bar */}
-      <div className="flex items-center gap-4">
-        {artistTracks[0] && (
-          <button
-            onClick={() => onPlayToggle(artistTracks[0])}
-            className="w-14 h-14 rounded-full bg-[#e59a38] hover:bg-[#f5a746] text-[#120d09] flex items-center justify-center shadow-xl hover:scale-105 transition-transform"
-          >
-            <Play className="w-7 h-7 fill-[#120d09] ml-1" />
-          </button>
-        )}
-
-        <button className="px-5 py-2 border border-[#4d3221] hover:border-[#e59a38] text-[#ded0c5] hover:text-white font-bold text-xs rounded-full uppercase tracking-wider transition-colors">
-          Seguir Artista
-        </button>
-      </div>
-
-      {/* Popular Tracks Table */}
-      <div className="space-y-4">
-        <h2 className="text-xl font-bold text-white">Músicas Populares</h2>
-        <div className="bg-[#18110b]/80 border border-[#2d1e14] rounded-2xl p-4">
-          <div className="grid grid-cols-12 px-4 py-2 text-xs font-semibold text-[#bda998] uppercase tracking-wider border-b border-[#2d1e14] mb-2">
-            <div className="col-span-1 text-center">#</div>
-            <div className="col-span-7 md:col-span-5">Título & Faixa</div>
-            <div className="hidden md:block col-span-3">Álbum</div>
-            <div className="col-span-2 text-right">Baixar</div>
-            <div className="col-span-2 md:col-span-1 text-right">Duração</div>
-          </div>
-          <div className="space-y-1">
-            {artistTracks.map((track, idx) => (
+      {/* Artist Discography */}
+      <section className="space-y-3">
+        <h2 className="font-display text-xl font-bold text-white">Músicas de {artist.name}</h2>
+        <div className="bg-[#191919] border border-white/10 rounded-2xl p-2 sm:p-4 space-y-1">
+          {artistTracks.length === 0 ? (
+            <p className="p-6 text-center text-xs text-[#A1A1A1]">
+              Nenhuma música publicada para este artista ainda.
+            </p>
+          ) : (
+            artistTracks.map((track, idx) => (
               <TrackRow
                 key={track.id}
                 track={track}
@@ -101,13 +136,14 @@ export const ArtistDetailView: React.FC<ArtistDetailViewProps> = ({
                 isCurrentTrack={currentTrack?.id === track.id}
                 isLiked={likedTrackIds.has(track.id)}
                 onPlayToggle={onPlayToggle}
+                onOpenTrack={onOpenTrack}
                 onOpenDownloadModal={onOpenDownloadModal}
                 onToggleLike={onToggleLike}
               />
-            ))}
-          </div>
+            ))
+          )}
         </div>
-      </div>
+      </section>
     </div>
   );
 };

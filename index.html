@@ -1,19 +1,57 @@
 <!doctype html>
-<html lang="pt-BR" class="dark">
+<html lang="pt-AO" class="dark">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Nil-Son - Promoção e Download de Músicas</title>
-    <meta name="description" content="Plataforma de música Nil-Son com tema castanho escuro para streaming, divulgação de artistas e download gratuito." />
-    <meta property="og:title" content="Nil-Son - Promoção e Download de Músicas" />
-    <meta property="og:description" content="Plataforma de música Nil-Son com tema castanho escuro para streaming, divulgação de artistas e download gratuito." />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>NIL-SON MUSIC — A tua música, o teu espaço</title>
+    <meta
+      name="description"
+      content="Descobre novos talentos angolanos e lusófonos, lê notícias musicais e faz download grátis com assinatura sonora na NIL-SON MUSIC."
+    />
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="NIL-SON MUSIC" />
+    <meta property="og:title" content="NIL-SON MUSIC — A tua música, o teu espaço" />
+    <meta
+      property="og:description"
+      content="Plataforma de divulgação musical, descoberta de artistas, blog e download gratuito em Angola e no mundo."
+    />
+    <meta property="og:url" content="https://nilsonmusic.vercel.app/" />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    
-    <!-- Firebase Realtime Database CDN -->
+    <meta name="twitter:title" content="NIL-SON MUSIC — A tua música, o teu espaço" />
+    <meta
+      name="twitter:description"
+      content="Descobre novos talentos, ouve lançamentos recentes e faz download grátis na NIL-SON MUSIC."
+    />
+    <meta name="theme-color" content="#101010" />
+    <link rel="canonical" href="https://nilsonmusic.vercel.app/" />
+
+    <!-- Typography: Outfit (Display), Plus Jakarta Sans (Body), JetBrains Mono (Tabular Metrics) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Schema.org Structured Data -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "NIL-SON MUSIC",
+        "alternateName": "Nil-Son Music",
+        "url": "https://nilsonmusic.vercel.app",
+        "description": "A tua música, o teu espaço. Plataforma angolana de divulgação musical, blog, descoberta de artistas e download.",
+        "inLanguage": "pt-AO",
+        "potentialAction": {
+          "@type": "SearchAction",
+          "target": "https://nilsonmusic.vercel.app/pesquisa?q={search_term_string}",
+          "query-input": "required name=search_term_string"
+        }
+      }
+    </script>
+
+    <!-- Firebase Realtime Database CDN (Preserved) -->
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
     <script>
@@ -38,9 +76,8 @@
       }
     </script>
   </head>
-  <body class="bg-[#0f0b08] text-[#fdfaf6] font-['Plus_Jakarta_Sans',sans-serif] selection:bg-[#e59a38] selection:text-[#120d09] antialiased overflow-hidden">
+  <body class="bg-[#101010] text-[#FFFFFF] antialiased selection:bg-[#FFD600] selection:text-[#101010]">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
-

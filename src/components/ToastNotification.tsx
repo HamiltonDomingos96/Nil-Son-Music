@@ -1,5 +1,5 @@
 import React from 'react';
-import { CheckCircle2, Info, X } from 'lucide-react';
+import { CheckCircle2, X } from 'lucide-react';
 
 interface ToastNotificationProps {
   message: string | null;
@@ -10,17 +10,19 @@ export const ToastNotification: React.FC<ToastNotificationProps> = ({ message, o
   if (!message) return null;
 
   return (
-    <div 
-      id="toast-notification-pill"
-      className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 bg-[#e59a38] text-[#120d09] font-black text-xs md:text-sm px-5 py-3 rounded-full shadow-2xl flex items-center gap-3 animate-in slide-in-from-bottom duration-200 border border-[#f5a746]/40"
+    <div
+      role="status"
+      className="fixed bottom-32 md:bottom-24 left-1/2 -translate-x-1/2 z-50 bg-[#FFD600] text-[#101010] font-semibold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-2xl flex items-center gap-2.5 max-w-[92vw]"
     >
-      <CheckCircle2 className="w-4 h-4 stroke-[2.5]" />
-      <span>{message}</span>
-      <button 
+      <CheckCircle2 className="w-4 h-4 shrink-0" />
+      <span className="truncate">{message}</span>
+      <button
+        type="button"
         onClick={onDismiss}
-        className="p-0.5 rounded-full hover:bg-black/10 text-black/70 hover:text-black transition-colors"
+        aria-label="Fechar aviso"
+        className="p-1 rounded-lg hover:bg-black/10 transition-colors shrink-0"
       >
-        <X className="w-4 h-4" />
+        <X className="w-3.5 h-3.5" />
       </button>
     </div>
   );

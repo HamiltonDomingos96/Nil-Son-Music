@@ -1,25 +1,22 @@
 import React, { useState } from 'react';
-import { 
-  Play, 
-  Pause, 
-  SkipBack, 
-  SkipForward, 
-  Shuffle, 
-  Repeat, 
-  Volume2, 
-  VolumeX, 
+import {
+  Play,
+  Pause,
+  SkipBack,
+  SkipForward,
+  Volume2,
+  VolumeX,
   Volume1,
-  ArrowDownToLine, 
-  Heart, 
-  ListMusic, 
-  Mic2, 
-  Maximize2,
-  Disc3,
-  Sparkles,
-  Download,
-  Repeat1
+  ArrowDownToLine,
+  Heart,
+  ListMusic,
+  Mic2,
+  Shuffle,
+  Repeat,
+  Repeat1,
 } from 'lucide-react';
 import { Track, PlaybackMode } from '../types';
+import { CoverArt } from './CoverArt';
 
 interface PlayerBottomBarProps {
   currentTrack: Track | null;
@@ -28,27 +25,23 @@ interface PlayerBottomBarProps {
   duration: number;
   volume: number;
   isMuted: boolean;
-  isShuffle: boolean;
-  isLoop: boolean;
   isLiked: boolean;
   isLyricsOpen: boolean;
   isQueueOpen: boolean;
-  playbackMode?: PlaybackMode;
-  onCyclePlaybackMode?: () => void;
+  playbackMode: PlaybackMode;
+  onToggleRepeat: () => void;
+  onToggleShuffle: () => void;
   onPlayPause: () => void;
   onPrev: () => void;
   onNext: () => void;
   onSeek: (seconds: number) => void;
   onVolumeChange: (vol: number) => void;
   onToggleMute: () => void;
-  onToggleShuffle: () => void;
-  onToggleLoop: () => void;
   onToggleLike: (trackId: string) => void;
   onToggleLyrics: () => void;
   onToggleQueue: () => void;
   onOpenDownloadModal: (track: Track) => void;
-  onSetAsNewRelease?: (track: Track) => void;
-  onOpenAddToPlaylist?: (track: Track) => void;
+  onOpenTrackDetail?: (track: Track) => void;
 }
 
 export const PlayerBottomBar: React.FC<PlayerBottomBarProps> = ({
@@ -58,410 +51,296 @@ export const PlayerBottomBar: React.FC<PlayerBottomBarProps> = ({
   duration,
   volume,
   isMuted,
-  isShuffle,
-  isLoop,
   isLiked,
   isLyricsOpen,
   isQueueOpen,
-  playbackMode = 'all',
-  onCyclePlaybackMode,
+  playbackMode,
+  onToggleRepeat,
+  onToggleShuffle,
   onPlayPause,
   onPrev,
   onNext,
   onSeek,
   onVolumeChange,
   onToggleMute,
-  onToggleShuffle,
-  onToggleLoop,
   onToggleLike,
   onToggleLyrics,
   onToggleQueue,
   onOpenDownloadModal,
-  onSetAsNewRelease,
-  onOpenAddToPlaylist,
+  onOpenTrackDetail,
 }) => {
   const [isHoveringProgress, setIsHoveringProgress] = useState(false);
 
   const formatSeconds = (sec: number) => {
-    if (isNaN(sec) || sec < 0) return '0:00';
-    const minutes = Math.floor(sec / 60);
-    const seconds = Math.floor(sec % 60);
-    return `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
+    if (!Number.isFinite(sec) || sec < 0) return '0:00';
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    return `${m}:${s < 10 ? '0' : ''}${s}`;
   };
 
-  const progressPercent = duration > 0 ? (currentTime / duration) * 100 : 0;
+  const safeDuration = duration > 0 ? duration : currentTrack?.duration || 1;
+  const progressPercent = Math.min(100, Math.max(0, (currentTime / safeDuration) * 100));
 
-  if (!currentTrack) {
-    return (
-      <footer 
-        id="player-bottom-bar"
-        className="fixed bottom-0 left-0 right-0 h-[90px] bg-[#140e0a] border-t border-[#261a12] z-40 px-4 flex items-center justify-between text-[#bda998]"
-      >
-        <div className="flex items-center gap-3">
-          <div className="w-14 h-14 rounded bg-[#20150e] border border-[#2d1e14] flex items-center justify-center">
-            <Sparkles className="w-5 h-5 text-[#8c7464]" />
-          </div>
-          <div>
-            <p className="text-sm text-[#fdfaf6] font-medium">Nenhuma música tocando no Nil-Son</p>
-            <p className="text-[11px] text-[#bda998]">Selecione uma faixa para ouvir ou baixar</p>
-          </div>
-        </div>
-      </footer>
-    );
-  }
+  if (!currentTrack) return null;
+
+  const isShuffle = playbackMode === 'shuffle';
+  const isRepeatOne = playbackMode === 'one';
 
   return (
-    <footer 
+    <div
       id="player-bottom-bar"
-      className="fixed bottom-0 left-0 right-0 h-[90px] bg-[#140e0a] border-t border-[#261a12] z-40 px-3 sm:px-4 flex items-center justify-between select-none shadow-2xl relative"
+      className="fixed bottom-14 md:bottom-0 left-0 right-0 z-30 bg-[#191919]/95 backdrop-blur-md border-t border-white/10 h-16 md:h-20 px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-3 select-none"
     >
-      {/* Mobile-only slim top progress bar */}
-      <div 
+      {/* Mobile Progress Line */}
+      <div
         onClick={(e) => {
           const rect = e.currentTarget.getBoundingClientRect();
-          const clickX = e.clientX - rect.left;
-          const pct = Math.max(0, Math.min(1, clickX / rect.width));
-          onSeek(pct * duration);
+          const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+          onSeek(pct * safeDuration);
         }}
-        className="absolute top-0 left-0 right-0 h-1 bg-[#281a12] cursor-pointer sm:hidden"
+        className="md:hidden absolute top-0 left-0 right-0 h-1 bg-white/10 cursor-pointer"
       >
-        <div className="h-full bg-[#e59a38] transition-all" style={{ width: `${progressPercent}%` }} />
+        <div className="h-full bg-[#FFD600]" style={{ width: `${progressPercent}%` }} />
       </div>
 
-      {/* 1. LEFT: Track Artwork & Info */}
-      <div className="flex items-center gap-2.5 sm:gap-3 flex-1 sm:flex-initial sm:w-[30%] sm:min-w-[180px] min-w-0 pr-2">
-        <div className="relative group/art shrink-0">
-          <img 
-            src={currentTrack.coverUrl} 
-            alt={currentTrack.title}
-            className="w-12 h-12 sm:w-14 sm:h-14 rounded object-cover shadow-md bg-[#241710]"
-          />
-          {isPlaying && (
-            <div className="absolute inset-0 bg-black/40 rounded flex items-center justify-center gap-0.5">
-              <span className="w-1 h-3 bg-[#e59a38] animate-pulse" />
-              <span className="w-1 h-4 bg-[#e59a38] animate-bounce" />
-              <span className="w-1 h-2.5 bg-[#e59a38] animate-pulse" />
-            </div>
-          )}
-        </div>
-
-        <div className="min-w-0 pr-1 sm:pr-2 flex-1">
-          <div className="flex items-center gap-1.5">
-            <p className="text-xs sm:text-sm font-medium text-[#fdfaf6] truncate hover:underline cursor-pointer">
-              {currentTrack.title}
-            </p>
-            {currentTrack.isPromoted && (
-              <span className="text-[9px] bg-[#e59a38] text-[#120d09] font-black px-1 rounded shrink-0 hidden sm:inline">
-                PROMO
-              </span>
-            )}
-          </div>
-          <p className="text-[11px] text-[#bda998] truncate hover:text-[#fdfaf6] hover:underline cursor-pointer mt-0.5">
-            {currentTrack.artist}
-          </p>
-        </div>
-
-        {/* Like Button */}
+      {/* Left: Cover + Track & Artist */}
+      <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1 md:flex-initial md:w-[28%]">
         <button
-          id="player-btn-like"
-          onClick={() => onToggleLike(currentTrack.id)}
-          className={`p-1.5 rounded-full transition-colors shrink-0 ${
-            isLiked ? 'text-rose-500' : 'text-[#bda998] hover:text-[#fdfaf6]'
-          }`}
-          title={isLiked ? 'Remover dos favoritos' : 'Curtir'}
+          type="button"
+          onClick={() => onOpenTrackDetail && onOpenTrackDetail(currentTrack)}
+          className="w-11 h-11 md:w-12 md:h-12 rounded-xl overflow-hidden shrink-0 bg-[#202020]"
+          aria-label={`Ver página de ${currentTrack.title}`}
         >
-          <Heart className={`w-4 h-4 ${isLiked ? 'fill-rose-500' : ''}`} />
+          <CoverArt src={currentTrack.coverUrl} alt={currentTrack.title} rounded="rounded-xl" />
         </button>
 
-        {/* Add to Playlist Button (+) */}
-        {onOpenAddToPlaylist && (
+        <div className="min-w-0 flex-1">
           <button
-            id="player-btn-add-playlist-left"
-            onClick={() => onOpenAddToPlaylist(currentTrack)}
-            className="p-1.5 rounded-full text-[#bda998] hover:text-[#e59a38] transition-colors shrink-0 hidden sm:block"
-            title="Adicionar à playlist (+)"
+            type="button"
+            onClick={() => onOpenTrackDetail && onOpenTrackDetail(currentTrack)}
+            className="text-xs sm:text-sm font-semibold text-white truncate hover:text-[#FFD600] block text-left w-full transition-colors"
           >
-            <div className="relative flex items-center justify-center">
-              <ListMusic className="w-4 h-4" />
-              <span className="absolute -top-1 -right-1.5 text-[9px] font-black text-[#e59a38]">+</span>
-            </div>
+            {currentTrack.title}
           </button>
-        )}
+          <p className="text-[11px] text-[#A1A1A1] truncate">{currentTrack.artist}</p>
+        </div>
 
-        {/* Set as New Release Button */}
-        {onSetAsNewRelease && (
-          <button
-            id="player-btn-set-release"
-            onClick={() => onSetAsNewRelease(currentTrack)}
-            className="p-1.5 rounded-full text-[#bda998] hover:text-[#e59a38] hover:bg-[#281a12] transition-colors shrink-0 hidden sm:block"
-            title="Adicionar esta música como Novo Lançamento"
-          >
-            <Sparkles className="w-4 h-4" />
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={() => onToggleLike(currentTrack.id)}
+          aria-label={isLiked ? 'Remover favorito' : 'Guardar nos favoritos'}
+          className={`hidden sm:flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg transition-colors ${
+            isLiked ? 'text-[#FFD600]' : 'text-[#A1A1A1] hover:text-white'
+          }`}
+        >
+          <Heart className={`w-4 h-4 ${isLiked ? 'fill-[#FFD600]' : ''}`} />
+        </button>
       </div>
 
-      {/* 2. CENTER: Playback Controls & Progress Scrubber */}
-      <div className="hidden sm:flex flex-col items-center justify-center w-[42%] max-w-xl px-2">
-        {/* Playback Button Row */}
-        <div className="flex items-center gap-4 mb-2">
-          {/* Shuffle */}
+      {/* Center: Playback Controls (Shuffle + Prev + Play + Next + Repeat) & Progress Bar (Desktop) */}
+      <div className="hidden md:flex flex-col items-center justify-center w-[44%] max-w-xl">
+        <div className="flex items-center gap-4 mb-1.5">
           <button
-            id="player-btn-shuffle"
+            type="button"
             onClick={onToggleShuffle}
-            className={`transition-colors p-1 ${
-              isShuffle ? 'text-[#e59a38]' : 'text-[#bda998] hover:text-[#fdfaf6]'
+            title={isShuffle ? 'Aleatória activa' : 'Activar aleatória'}
+            aria-label="Reprodução aleatória"
+            aria-pressed={isShuffle}
+            className={`p-1.5 rounded-lg transition-colors ${
+              isShuffle ? 'text-[#FFD600]' : 'text-[#A1A1A1] hover:text-white'
             }`}
-            title="Ordem aleatória"
           >
             <Shuffle className="w-4 h-4" />
           </button>
 
-          {/* Previous Track */}
           <button
-            id="player-btn-prev"
+            type="button"
             onClick={onPrev}
-            className="text-[#bda998] hover:text-[#fdfaf6] transition-colors p-1"
-            title="Anterior"
+            aria-label="Música anterior"
+            className="p-1.5 text-[#A1A1A1] hover:text-white transition-colors"
           >
-            <SkipBack className="w-5 h-5 fill-current" />
+            <SkipBack className="w-4 h-4 fill-current" />
           </button>
 
-          {/* Play / Pause Main Button */}
           <button
-            id="player-btn-play-main"
+            type="button"
             onClick={onPlayPause}
-            className="w-8 h-8 rounded-full bg-[#e59a38] hover:bg-[#f5a746] hover:scale-105 active:scale-95 text-[#120d09] flex items-center justify-center shadow-lg transition-transform"
-            title={isPlaying ? 'Pausar' : 'Reproduzir'}
+            aria-label={isPlaying ? 'Pausar' : 'Reproduzir'}
+            className="w-9 h-9 rounded-full bg-[#FFD600] text-[#101010] flex items-center justify-center hover:scale-105 active:scale-95 transition-transform"
           >
             {isPlaying ? (
-              <Pause className="w-4 h-4 fill-[#120d09]" />
+              <Pause className="w-4 h-4 fill-[#101010]" />
             ) : (
-              <Play className="w-4 h-4 fill-[#120d09] ml-0.5" />
+              <Play className="w-4 h-4 fill-[#101010] ml-0.5" />
             )}
           </button>
 
-          {/* Next Track */}
           <button
-            id="player-btn-next"
+            type="button"
             onClick={onNext}
-            className="text-[#bda998] hover:text-[#fdfaf6] transition-colors p-1"
-            title="Próxima"
+            aria-label="Música seguinte"
+            className="p-1.5 text-[#A1A1A1] hover:text-white transition-colors"
           >
-            <SkipForward className="w-5 h-5 fill-current" />
+            <SkipForward className="w-4 h-4 fill-current" />
           </button>
 
-          {/* Add to Playlist Button (+) */}
-          {onOpenAddToPlaylist && (
-            <button
-              id="player-btn-add-playlist-center"
-              onClick={() => onOpenAddToPlaylist(currentTrack)}
-              className="text-[#bda998] hover:text-[#e59a38] transition-colors p-1"
-              title="Adicionar à playlist (+)"
-            >
-              <div className="relative flex items-center justify-center">
-                <ListMusic className="w-4 h-4" />
-                <span className="absolute -top-1 -right-1 text-[9px] font-black text-[#e59a38] leading-none">+</span>
-              </div>
-            </button>
-          )}
-
-          {/* Loop / Repeat */}
           <button
-            id="player-btn-loop"
-            onClick={onToggleLoop}
-            className={`transition-colors p-1 ${
-              isLoop ? 'text-[#e59a38]' : 'text-[#bda998] hover:text-[#fdfaf6]'
+            type="button"
+            onClick={onToggleRepeat}
+            title={isRepeatOne ? 'Repetir música activa' : 'Repetir música'}
+            aria-label="Repetir música"
+            aria-pressed={isRepeatOne}
+            className={`p-1.5 rounded-lg transition-colors ${
+              isRepeatOne ? 'text-[#FFD600]' : 'text-[#A1A1A1] hover:text-white'
             }`}
-            title="Repetir faixa"
           >
-            <Repeat className="w-4 h-4" />
+            {isRepeatOne ? <Repeat1 className="w-4 h-4" /> : <Repeat className="w-4 h-4" />}
           </button>
         </div>
 
-        {/* Progress bar and time labels */}
-        <div className="w-full flex items-center gap-2.5 text-[11px] font-mono text-[#bda998]">
-          <span className="w-8 text-right select-none">{formatSeconds(currentTime)}</span>
-          
-          <div 
-            className="relative flex-1 h-3 flex items-center cursor-pointer group"
+        <div className="w-full flex items-center gap-2.5 text-[11px] font-mono-tabular text-[#A1A1A1]">
+          <span className="w-9 text-right">{formatSeconds(currentTime)}</span>
+          <div
             onMouseEnter={() => setIsHoveringProgress(true)}
             onMouseLeave={() => setIsHoveringProgress(false)}
             onClick={(e) => {
               const rect = e.currentTarget.getBoundingClientRect();
-              const clickX = e.clientX - rect.left;
-              const ratio = Math.max(0, Math.min(1, clickX / rect.width));
-              onSeek(ratio * duration);
+              const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+              onSeek(pct * safeDuration);
             }}
+            className="relative flex-1 h-3 flex items-center cursor-pointer"
           >
-            {/* Background track */}
-            <div className="w-full h-1 bg-[#36251b] rounded-full overflow-hidden">
-              {/* Active filled track */}
-              <div 
-                className={`h-full transition-colors ${
-                  isHoveringProgress ? 'bg-[#e59a38]' : 'bg-[#ded0c5]'
-                }`}
+            <div className="w-full h-1 bg-white/15 rounded-full overflow-hidden">
+              <div
+                className={`h-full transition-colors ${isHoveringProgress ? 'bg-[#FFD600]' : 'bg-white'}`}
                 style={{ width: `${progressPercent}%` }}
               />
             </div>
-
-            {/* Scrubber thumb circle */}
-            <div 
-              className={`absolute w-3 h-3 bg-[#fdfaf6] rounded-full shadow-md -translate-x-1/2 transition-opacity ${
-                isHoveringProgress ? 'opacity-100 scale-110' : 'opacity-0'
-              }`}
-              style={{ left: `${progressPercent}%` }}
-            />
           </div>
-
-          <span className="w-8 text-left select-none">{formatSeconds(duration)}</span>
+          <span className="w-9 text-left">{formatSeconds(safeDuration)}</span>
         </div>
       </div>
 
-      {/* 3. RIGHT: Download Button (Amber), Lyrics, Queue, Volume */}
-      <div className="flex items-center justify-end gap-1.5 sm:gap-2 md:gap-3 shrink-0">
-        {/* Mobile playback controls: Recuar, Play/Pausa, Avançar, Modo de Reprodução */}
-        <div className="sm:hidden flex items-center gap-0.5 bg-[#20150e] border border-[#382417] px-1.5 py-0.5 rounded-full shrink-0 shadow-sm">
-          {/* Recuar */}
+      {/* Right: Mobile Controls + Queue + Volume + Download */}
+      <div className="flex items-center justify-end gap-1 sm:gap-2 shrink-0">
+        {/* Mobile Playback Controls including Shuffle & Repeat */}
+        <div className="flex md:hidden items-center gap-0.5">
           <button
-            onClick={onPrev}
-            className="w-7 h-7 shrink-0 flex items-center justify-center text-[#ded0c5] hover:text-white active:scale-90 transition-all rounded-full"
-            title="Recuar"
-            aria-label="Recuar faixa"
+            type="button"
+            onClick={onToggleShuffle}
+            aria-label="Reprodução aleatória"
+            aria-pressed={isShuffle}
+            className={`min-h-[40px] min-w-[32px] flex items-center justify-center ${
+              isShuffle ? 'text-[#FFD600]' : 'text-[#A1A1A1]'
+            }`}
           >
-            <SkipBack className="w-3.5 h-3.5 fill-current shrink-0" />
+            <Shuffle className="w-3.5 h-3.5" />
           </button>
 
-          {/* Balão de Play / Pausa */}
           <button
+            type="button"
+            onClick={onPrev}
+            aria-label="Música anterior"
+            className="min-h-[40px] min-w-[32px] flex items-center justify-center text-[#A1A1A1] hover:text-white"
+          >
+            <SkipBack className="w-4 h-4 fill-current" />
+          </button>
+
+          <button
+            type="button"
             onClick={onPlayPause}
-            className="w-8 h-8 shrink-0 rounded-full bg-[#e59a38] text-[#120d09] flex items-center justify-center shadow-md active:scale-90 transition-transform font-black"
-            title={isPlaying ? 'Pausar' : 'Reproduzir'}
-            aria-label={isPlaying ? 'Pausar reprodução' : 'Iniciar reprodução'}
+            aria-label={isPlaying ? 'Pausar' : 'Reproduzir'}
+            className="w-10 h-10 rounded-full bg-[#FFD600] text-[#101010] flex items-center justify-center active:scale-95 transition-transform"
           >
             {isPlaying ? (
-              <Pause className="w-3.5 h-3.5 fill-current shrink-0" />
+              <Pause className="w-4 h-4 fill-[#101010]" />
             ) : (
-              <Play className="w-3.5 h-3.5 fill-current ml-0.5 shrink-0" />
+              <Play className="w-4 h-4 fill-[#101010] ml-0.5" />
             )}
           </button>
 
-          {/* Avançar */}
           <button
+            type="button"
             onClick={onNext}
-            className="w-7 h-7 shrink-0 flex items-center justify-center text-[#ded0c5] hover:text-white active:scale-90 transition-all rounded-full"
-            title="Avançar"
-            aria-label="Avançar faixa"
+            aria-label="Música seguinte"
+            className="min-h-[40px] min-w-[32px] flex items-center justify-center text-[#A1A1A1] hover:text-white"
           >
-            <SkipForward className="w-3.5 h-3.5 fill-current shrink-0" />
+            <SkipForward className="w-4 h-4 fill-current" />
           </button>
 
-          {/* Função de Reprodução: Aleatório, Repetir 1, Repetir Todos */}
-          {onCyclePlaybackMode ? (
-            <button
-              onClick={onCyclePlaybackMode}
-              className={`w-7 h-7 shrink-0 flex items-center justify-center rounded-full active:scale-90 transition-all ${
-                playbackMode === 'shuffle'
-                  ? 'text-emerald-400 bg-emerald-500/20'
-                  : playbackMode === 'one'
-                  ? 'text-[#e59a38] bg-[#e59a38]/20'
-                  : 'text-[#ded0c5] hover:text-white'
-              }`}
-              title={
-                playbackMode === 'shuffle'
-                  ? 'Modo: Aleatório'
-                  : playbackMode === 'one'
-                  ? 'Modo: Reproduzir apenas 1'
-                  : 'Modo: Reproduzir todos'
-              }
-              aria-label={`Modo de reprodução: ${playbackMode}`}
-            >
-              {playbackMode === 'shuffle' && <Shuffle className="w-3.5 h-3.5 stroke-[2.5] shrink-0" />}
-              {playbackMode === 'one' && <Repeat1 className="w-3.5 h-3.5 stroke-[2.5] shrink-0" />}
-              {playbackMode === 'all' && <Repeat className="w-3.5 h-3.5 stroke-[2] shrink-0" />}
-            </button>
-          ) : onOpenAddToPlaylist && (
-            <button
-              onClick={() => onOpenAddToPlaylist(currentTrack)}
-              className="w-7 h-7 shrink-0 flex items-center justify-center text-[#e59a38] hover:text-[#f5a746] active:scale-90 transition-all rounded-full"
-              title="Adicionar à playlist (+)"
-              aria-label="Adicionar à playlist"
-            >
-              <div className="relative flex items-center justify-center">
-                <ListMusic className="w-3.5 h-3.5 shrink-0" />
-                <span className="absolute -top-1 -right-1 text-[9px] font-black text-[#e59a38] leading-none">+</span>
-              </div>
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={onToggleRepeat}
+            aria-label="Repetir música"
+            aria-pressed={isRepeatOne}
+            className={`min-h-[40px] min-w-[32px] flex items-center justify-center ${
+              isRepeatOne ? 'text-[#FFD600]' : 'text-[#A1A1A1]'
+            }`}
+          >
+            {isRepeatOne ? <Repeat1 className="w-3.5 h-3.5" /> : <Repeat className="w-3.5 h-3.5" />}
+          </button>
         </div>
 
-        {/* DOWNLOAD BUTTON */}
         <button
-          id="player-btn-download-highlight"
-          onClick={() => onOpenDownloadModal(currentTrack)}
-          className="bg-[#e59a38] hover:bg-[#f5a746] active:scale-95 text-[#120d09] font-black text-xs px-3 sm:px-4 py-1.5 rounded transition-colors flex items-center gap-1.5 shadow"
-          title="Baixar áudio"
-        >
-          <ArrowDownToLine className="w-3.5 h-3.5 stroke-[2.5]" />
-          <span className="hidden sm:inline">DOWNLOAD</span>
-        </button>
-
-        {/* Lyrics view toggle */}
-        <button
-          id="player-btn-lyrics-toggle"
+          type="button"
           onClick={onToggleLyrics}
-          className={`p-1.5 rounded transition-colors hidden sm:block ${
-            isLyricsOpen ? 'text-[#e59a38] bg-[#281a12]' : 'text-[#bda998] hover:text-[#fdfaf6]'
+          aria-label="Letra"
+          className={`hidden sm:flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg transition-colors ${
+            isLyricsOpen ? 'text-[#FFD600]' : 'text-[#A1A1A1] hover:text-white'
           }`}
-          title="Letra da música"
         >
           <Mic2 className="w-4 h-4" />
         </button>
 
-        {/* Queue view toggle */}
         <button
-          id="player-btn-queue-toggle"
+          type="button"
           onClick={onToggleQueue}
-          className={`p-1.5 rounded transition-colors ${
-            isQueueOpen ? 'text-[#e59a38] bg-[#281a12]' : 'text-[#bda998] hover:text-[#fdfaf6]'
+          aria-label="Fila de reprodução"
+          className={`min-h-[40px] min-w-[34px] flex items-center justify-center rounded-lg transition-colors ${
+            isQueueOpen ? 'text-[#FFD600]' : 'text-[#A1A1A1] hover:text-white'
           }`}
-          title="Fila de reprodução"
         >
           <ListMusic className="w-4 h-4" />
         </button>
 
-        {/* Volume controls */}
+        {/* Desktop Volume */}
         <div className="hidden lg:flex items-center gap-2">
           <button
-            id="player-btn-mute-toggle"
+            type="button"
             onClick={onToggleMute}
-            className="text-[#bda998] hover:text-[#fdfaf6] transition-colors p-1"
-            title={isMuted ? 'Desmutar' : 'Mutar'}
+            aria-label={isMuted ? 'Activar som' : 'Silenciar'}
+            className="p-1.5 text-[#A1A1A1] hover:text-white transition-colors"
           >
             {isMuted || volume === 0 ? (
-              <VolumeX className="w-4 h-4 text-rose-400" />
+              <VolumeX className="w-4 h-4" />
             ) : volume < 0.5 ? (
               <Volume1 className="w-4 h-4" />
             ) : (
               <Volume2 className="w-4 h-4" />
             )}
           </button>
-
-          {/* Volume slider */}
-          <div className="w-20 group relative flex items-center">
-            <input
-              id="player-volume-slider"
-              type="range"
-              min="0"
-              max="1"
-              step="0.01"
-              value={isMuted ? 0 : volume}
-              onChange={(e) => onVolumeChange(parseFloat(e.target.value))}
-              className="w-full h-1 bg-[#36251b] accent-[#e59a38] rounded-lg appearance-none cursor-pointer"
-            />
-          </div>
+          <input
+            type="range"
+            min="0"
+            max="1"
+            step="0.01"
+            value={isMuted ? 0 : volume}
+            onChange={(e) => onVolumeChange(parseFloat(e.target.value))}
+            aria-label="Volume"
+            className="w-20 h-1 bg-white/15 rounded-lg appearance-none cursor-pointer"
+          />
         </div>
+
+        <button
+          type="button"
+          onClick={() => onOpenDownloadModal(currentTrack)}
+          className="h-9 px-3 rounded-xl bg-[#FFD600] text-[#101010] text-xs font-semibold flex items-center gap-1.5 hover:brightness-105 active:scale-95 transition-all whitespace-nowrap"
+          aria-label="Download"
+        >
+          <ArrowDownToLine className="w-3.5 h-3.5" />
+          <span className="hidden sm:inline">Download</span>
+        </button>
       </div>
-    </footer>
+    </div>
   );
 };
