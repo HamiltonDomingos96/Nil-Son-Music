@@ -94,17 +94,17 @@ export const HomeView: React.FC<HomeViewProps> = ({
       <section aria-labelledby="heading-recent-releases" className="space-y-4">
         <div className="flex items-center justify-between gap-4">
           <div>
-            <h2 id="heading-recent-releases" className="font-display text-xl sm:text-2xl font-bold text-white">
+            <h2 id="heading-recent-releases" className="font-display text-xl sm:text-2xl font-bold text-[#121212] dark:text-white">
               Lançamentos Recentes
             </h2>
-            <p className="text-xs sm:text-sm text-[#A1A1A1]">
+            <p className="text-xs sm:text-sm text-[#575757] dark:text-[#A1A1A1]">
               As novidades mais recentes da música angolana e lusófona
             </p>
           </div>
           <button
             type="button"
             onClick={() => onNavigate('discover')}
-            className="text-xs font-semibold text-[#FFD600] hover:underline flex items-center gap-1 whitespace-nowrap"
+            className="text-xs font-semibold text-[#8A6500] dark:text-[#FFD600] hover:underline flex items-center gap-1 whitespace-nowrap"
           >
             <span>Ver todos</span>
             <ArrowRight className="w-4 h-4" />
@@ -136,43 +136,64 @@ export const HomeView: React.FC<HomeViewProps> = ({
         onInternalNavigate={onInternalNavigate}
       />
 
-      {/* D. ARTISTAS POPULARES */}
-      <section aria-labelledby="heading-popular-artists" className="space-y-4">
+      {/* D. ARTISTAS EM DESTAQUE */}
+      <section aria-labelledby="heading-featured-artists" className="space-y-4">
         <div className="flex items-center justify-between gap-4">
           <div>
-            <h2 id="heading-popular-artists" className="font-display text-xl sm:text-2xl font-bold text-white">
-              Artistas Populares
+            <h2 id="heading-featured-artists" className="font-display text-xl sm:text-2xl font-bold text-[#121212] dark:text-white">
+              Artistas em Destaque
             </h2>
-            <p className="text-xs sm:text-sm text-[#A1A1A1]">
-              Talentos em destaque com perfil completo e catálogo disponível
+            <p className="text-xs sm:text-sm text-[#575757] dark:text-[#A1A1A1]">
+              Perfis profissionais aprovados para shows, booking e colaborações musicais
             </p>
           </div>
+          <button
+            type="button"
+            onClick={() => onNavigate('artists-directory')}
+            className="text-xs font-semibold text-[#8A6500] dark:text-[#FFD600] hover:underline flex items-center gap-1 whitespace-nowrap"
+          >
+            <span>Explorar directório</span>
+            <ArrowRight className="w-4 h-4" />
+          </button>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-          {artists.map((artist) => (
-            <button
-              key={artist.id}
-              type="button"
-              onClick={() => onSelectArtist(artist.id)}
-              className="bg-[#202020] hover:bg-[#262626] rounded-2xl p-4 text-center border border-white/5 hover:border-white/15 transition-colors group"
-            >
-              <div className="w-24 h-24 sm:w-28 sm:h-28 mx-auto rounded-full overflow-hidden mb-3 bg-[#191919] border border-white/10">
-                <CoverArt
-                  src={artist.avatarUrl}
-                  alt={artist.name}
-                  rounded="rounded-full"
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                />
-              </div>
-              <h3 className="text-sm font-semibold text-white truncate group-hover:text-[#FFD600] transition-colors">
-                {artist.name}
-              </h3>
-              <p className="text-xs text-[#A1A1A1] truncate mt-0.5">
-                {artist.genres[0] || 'Artista'}
-              </p>
-            </button>
-          ))}
+          {[...artists]
+            .filter((a) => a.moderationStatus === 'approved')
+            .sort((a, b) => Number(Boolean(b.isFeatured)) - Number(Boolean(a.isFeatured)))
+            .slice(0, 6)
+            .map((artist) => (
+              <button
+                key={artist.id}
+                type="button"
+                onClick={() => onSelectArtist(artist.id)}
+                className="relative bg-white hover:bg-[#FAFAF7] dark:bg-[#202020] dark:hover:bg-[#262626] rounded-2xl p-4 text-center border border-black/10 dark:border-white/5 hover:border-[#C79A00] dark:hover:border-[#FFD600]/40 shadow-xs dark:shadow-none transition-colors group"
+              >
+                {artist.isDemo && (
+                  <span className="absolute top-2 right-2 px-1.5 py-0.5 rounded bg-black/75 text-[9px] font-semibold text-white/90">
+                    Demonstração
+                  </span>
+                )}
+                <div className="w-24 h-24 sm:w-28 sm:h-28 mx-auto rounded-full overflow-hidden mb-3 bg-[#EFEFEA] dark:bg-[#191919] border border-black/10 dark:border-white/10">
+                  <CoverArt
+                    src={artist.avatarUrl}
+                    alt={artist.name}
+                    rounded="rounded-full"
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                  />
+                </div>
+                <h3 className="text-sm font-semibold text-[#121212] dark:text-white truncate group-hover:text-[#8A6500] dark:group-hover:text-[#FFD600] transition-colors">
+                  {artist.name}
+                </h3>
+                <p className="text-xs text-[#575757] dark:text-[#A1A1A1] truncate mt-0.5">
+                  {artist.artistType ? `${artist.artistType} · ` : ''}
+                  {artist.genres[0] || 'Artista'}
+                </p>
+                {artist.city && (
+                  <p className="text-[11px] text-[#575757]/90 dark:text-[#A1A1A1]/80 truncate mt-0.5">{artist.city}</p>
+                )}
+              </button>
+            ))}
         </div>
       </section>
 
@@ -180,12 +201,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
       <section aria-labelledby="heading-top-5" className="space-y-4">
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
-            <Trophy className="w-5 h-5 text-[#FFD600] shrink-0" />
+            <Trophy className="w-5 h-5 text-[#8A6500] dark:text-[#FFD600] shrink-0" />
             <div>
-              <h2 id="heading-top-5" className="font-display text-xl sm:text-2xl font-bold text-white">
+              <h2 id="heading-top-5" className="font-display text-xl sm:text-2xl font-bold text-[#121212] dark:text-white">
                 Top 5 NIL-SON MUSIC
               </h2>
-              <p className="text-xs sm:text-sm text-[#A1A1A1]">
+              <p className="text-xs sm:text-sm text-[#575757] dark:text-[#A1A1A1]">
                 As 5 faixas em maior destaque na plataforma
               </p>
             </div>
@@ -193,7 +214,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           <button
             type="button"
             onClick={() => onNavigate('discover')}
-            className="text-xs font-semibold text-[#FFD600] hover:underline flex items-center gap-1 whitespace-nowrap"
+            className="text-xs font-semibold text-[#8A6500] dark:text-[#FFD600] hover:underline flex items-center gap-1 whitespace-nowrap"
           >
             <span>Ver ranking</span>
             <ArrowRight className="w-4 h-4" />
@@ -207,11 +228,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
               <div
                 key={`top5-${track.id}`}
                 onClick={() => onOpenTrack(track)}
-                className={`group relative rounded-2xl bg-[#202020] hover:bg-[#262626] border p-3.5 transition-colors cursor-pointer flex flex-col justify-between gap-3 ${
-                  isThisPlaying ? 'border-[#FFD600]/60' : 'border-white/5 hover:border-white/15'
+                className={`group relative rounded-2xl bg-white hover:bg-[#FAFAF7] dark:bg-[#202020] dark:hover:bg-[#262626] border p-3.5 transition-colors cursor-pointer flex flex-col justify-between gap-3 shadow-xs dark:shadow-none ${
+                  isThisPlaying
+                    ? 'border-[#C79A00] dark:border-[#FFD600]/60'
+                    : 'border-black/10 hover:border-black/20 dark:border-white/5 dark:hover:border-white/15'
                 }`}
               >
-                <div className="relative aspect-square w-full rounded-xl overflow-hidden bg-[#191919]">
+                <div className="relative aspect-square w-full rounded-xl overflow-hidden bg-[#EFEFEA] dark:bg-[#191919]">
                   <CoverArt src={track.coverUrl} alt={track.title} rounded="rounded-xl" />
                   <span className="absolute top-2 left-2 w-8 h-8 rounded-lg bg-[#FFD600] text-[#101010] font-display font-extrabold text-sm flex items-center justify-center shadow-lg">
                     #{idx + 1}
@@ -234,13 +257,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 </div>
 
                 <div className="space-y-1 min-w-0">
-                  <h3 className="text-sm font-bold text-white truncate group-hover:text-[#FFD600] transition-colors">
+                  <h3 className="text-sm font-bold text-[#121212] dark:text-white truncate group-hover:text-[#8A6500] dark:group-hover:text-[#FFD600] transition-colors">
                     {track.title}
                   </h3>
-                  <p className="text-xs text-[#A1A1A1] truncate">
+                  <p className="text-xs text-[#575757] dark:text-[#A1A1A1] truncate">
                     {track.artist} · {track.genre}
                   </p>
-                  <div className="flex items-center justify-between pt-1.5 text-[11px] font-mono-tabular text-[#A1A1A1]">
+                  <div className="flex items-center justify-between pt-1.5 text-[11px] font-mono-tabular text-[#575757] dark:text-[#A1A1A1]">
                     <span>{track.downloadsCount.toLocaleString('pt-PT')} dl</span>
                     <button
                       type="button"
@@ -249,7 +272,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                         onOpenDownloadModal(track);
                       }}
                       aria-label={`Descarregar ${track.title}`}
-                      className="text-[#FFD600] hover:underline inline-flex items-center gap-1 font-sans font-semibold"
+                      className="text-[#8A6500] dark:text-[#FFD600] hover:underline inline-flex items-center gap-1 font-sans font-semibold"
                     >
                       <ArrowDownToLine className="w-3.5 h-3.5" />
                       <span>Baixar</span>
@@ -262,28 +285,35 @@ export const HomeView: React.FC<HomeViewProps> = ({
         </div>
       </section>
 
+      {/* Espaço Publicitário para Música Promovida (Destaque Pago) */}
+      <AdSlot
+        placement="promoted_track"
+        banners={adBanners}
+        onInternalNavigate={onInternalNavigate}
+      />
+
       {/* E. MAIS DESCARREGADAS */}
       <section aria-labelledby="heading-most-downloaded" className="space-y-4">
         <div className="flex items-center justify-between gap-4">
           <div>
-            <h2 id="heading-most-downloaded" className="font-display text-xl sm:text-2xl font-bold text-white">
+            <h2 id="heading-most-downloaded" className="font-display text-xl sm:text-2xl font-bold text-[#121212] dark:text-white">
               Mais Descarregadas
             </h2>
-            <p className="text-xs sm:text-sm text-[#A1A1A1]">
+            <p className="text-xs sm:text-sm text-[#575757] dark:text-[#A1A1A1]">
               Ranking por número de downloads na plataforma
             </p>
           </div>
           <button
             type="button"
             onClick={() => onNavigate('discover')}
-            className="text-xs font-semibold text-[#FFD600] hover:underline flex items-center gap-1 whitespace-nowrap"
+            className="text-xs font-semibold text-[#8A6500] dark:text-[#FFD600] hover:underline flex items-center gap-1 whitespace-nowrap"
           >
             <span>Explorar ranking</span>
             <ArrowRight className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="bg-[#191919] border border-white/10 rounded-2xl p-2 sm:p-4 space-y-1">
+        <div className="bg-white dark:bg-[#191919] border border-black/10 dark:border-white/10 shadow-xs dark:shadow-none rounded-2xl p-2 sm:p-4 space-y-1">
           {topDownloaded.map((track, idx) => (
             <TrackRow
               key={`top-${track.id}`}
@@ -305,10 +335,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
       <section aria-labelledby="heading-genres-playlists" className="space-y-6">
         <div className="flex items-center justify-between gap-4">
           <div>
-            <h2 id="heading-genres-playlists" className="font-display text-xl sm:text-2xl font-bold text-white">
+            <h2 id="heading-genres-playlists" className="font-display text-xl sm:text-2xl font-bold text-[#121212] dark:text-white">
               Playlists e Géneros
             </h2>
-            <p className="text-xs sm:text-sm text-[#A1A1A1]">
+            <p className="text-xs sm:text-sm text-[#575757] dark:text-[#A1A1A1]">
               Colecções organizadas por estilo musical
             </p>
           </div>
@@ -350,9 +380,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
               key={pl.id}
               type="button"
               onClick={() => onSelectPlaylist(pl.id)}
-              className="bg-[#202020] hover:bg-[#262626] rounded-2xl p-4 border border-white/5 hover:border-white/15 flex items-center gap-4 text-left transition-colors group"
+              className="bg-white hover:bg-[#FAFAF7] dark:bg-[#202020] dark:hover:bg-[#262626] rounded-2xl p-4 border border-black/10 hover:border-black/20 dark:border-white/5 dark:hover:border-white/15 shadow-xs dark:shadow-none flex items-center gap-4 text-left transition-colors group"
             >
-              <div className="w-20 h-20 rounded-xl overflow-hidden shrink-0 bg-[#191919] shadow-lg">
+              <div className="w-20 h-20 rounded-xl overflow-hidden shrink-0 bg-[#EFEFEA] dark:bg-[#191919] shadow-sm dark:shadow-lg">
                 <CoverArt
                   src={pl.coverUrl}
                   alt={pl.title}
@@ -361,11 +391,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 />
               </div>
               <div className="min-w-0">
-                <h3 className="text-sm font-semibold text-white truncate group-hover:text-[#FFD600] transition-colors">
+                <h3 className="text-sm font-semibold text-[#121212] dark:text-white truncate group-hover:text-[#8A6500] dark:group-hover:text-[#FFD600] transition-colors">
                   {pl.title}
                 </h3>
-                <p className="text-xs text-[#A1A1A1] line-clamp-2 mt-0.5">{pl.description}</p>
-                <p className="text-[11px] text-[#FFD600] mt-1">{pl.trackIds.length} faixas</p>
+                <p className="text-xs text-[#575757] dark:text-[#A1A1A1] line-clamp-2 mt-0.5">{pl.description}</p>
+                <p className="text-[11px] font-medium text-[#8A6500] dark:text-[#FFD600] mt-1">{pl.trackIds.length} faixas</p>
               </div>
             </button>
           ))}
@@ -376,17 +406,17 @@ export const HomeView: React.FC<HomeViewProps> = ({
       <section aria-labelledby="heading-blog-news" className="space-y-4">
         <div className="flex items-center justify-between gap-4">
           <div>
-            <h2 id="heading-blog-news" className="font-display text-xl sm:text-2xl font-bold text-white">
+            <h2 id="heading-blog-news" className="font-display text-xl sm:text-2xl font-bold text-[#121212] dark:text-white">
               Blog e Notícias
             </h2>
-            <p className="text-xs sm:text-sm text-[#A1A1A1]">
+            <p className="text-xs sm:text-sm text-[#575757] dark:text-[#A1A1A1]">
               Artigos, entrevistas e novidades da cultura musical
             </p>
           </div>
           <button
             type="button"
             onClick={() => onNavigate('blog')}
-            className="text-xs font-semibold text-[#FFD600] hover:underline flex items-center gap-1 whitespace-nowrap"
+            className="text-xs font-semibold text-[#8A6500] dark:text-[#FFD600] hover:underline flex items-center gap-1 whitespace-nowrap"
           >
             <span>Ler blog completo</span>
             <ArrowRight className="w-4 h-4" />
@@ -398,9 +428,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
             <article
               key={article.id}
               onClick={() => onOpenArticle(article)}
-              className="bg-[#202020] hover:bg-[#262626] rounded-2xl overflow-hidden border border-white/5 hover:border-white/15 transition-colors cursor-pointer flex flex-col"
+              className="bg-white hover:bg-[#FAFAF7] dark:bg-[#202020] dark:hover:bg-[#262626] rounded-2xl overflow-hidden border border-black/10 hover:border-black/20 dark:border-white/5 dark:hover:border-white/15 shadow-xs dark:shadow-none transition-colors cursor-pointer flex flex-col"
             >
-              <div className="aspect-[16/10] w-full bg-[#191919] overflow-hidden">
+              <div className="aspect-[16/10] w-full bg-[#EFEFEA] dark:bg-[#191919] overflow-hidden">
                 <CoverArt
                   src={article.imageUrl}
                   alt={article.title}
@@ -410,17 +440,17 @@ export const HomeView: React.FC<HomeViewProps> = ({
               </div>
               <div className="p-4 flex-1 flex flex-col justify-between space-y-3">
                 <div className="space-y-2">
-                  <p className="text-xs text-[#A1A1A1]">
+                  <p className="text-xs text-[#575757] dark:text-[#A1A1A1]">
                     {article.category} · {article.publishedAt}
                   </p>
-                  <h3 className="font-display text-base font-bold text-white leading-snug line-clamp-2">
+                  <h3 className="font-display text-base font-bold text-[#121212] dark:text-white leading-snug line-clamp-2">
                     {article.title}
                   </h3>
-                  <p className="text-xs text-[#A1A1A1] line-clamp-2 leading-relaxed">
+                  <p className="text-xs text-[#575757] dark:text-[#A1A1A1] line-clamp-2 leading-relaxed">
                     {article.excerpt}
                   </p>
                 </div>
-                <span className="text-xs font-semibold text-[#FFD600]">Ler artigo →</span>
+                <span className="text-xs font-semibold text-[#8A6500] dark:text-[#FFD600]">Ler artigo →</span>
               </div>
             </article>
           ))}

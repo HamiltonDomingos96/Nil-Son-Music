@@ -31,13 +31,15 @@ export const TrackCard: React.FC<TrackCardProps> = ({
   return (
     <article
       onClick={() => onOpenTrack(track)}
-      className={`group bg-[#202020] hover:bg-[#262626] rounded-2xl p-3.5 transition-colors cursor-pointer flex flex-col justify-between border ${
-        isCurrentTrack ? 'border-[#FFD600]/60' : 'border-white/5 hover:border-white/15'
+      className={`group bg-white hover:bg-[#FAFAF7] dark:bg-[#202020] dark:hover:bg-[#262626] rounded-2xl p-3.5 transition-colors cursor-pointer flex flex-col justify-between border shadow-xs dark:shadow-none ${
+        isCurrentTrack
+          ? 'border-[#C79A00] dark:border-[#FFD600]/60'
+          : 'border-black/10 hover:border-black/20 dark:border-white/5 dark:hover:border-white/15'
       }`}
     >
       <div>
         {/* Square Cover + Floating Play Trigger */}
-        <div className="relative aspect-square w-full rounded-xl overflow-hidden mb-3 bg-[#191919]">
+        <div className="relative aspect-square w-full rounded-xl overflow-hidden mb-3 bg-[#EFEFEA] dark:bg-[#191919]">
           <CoverArt src={track.coverUrl} alt={`${track.title} — ${track.artist}`} rounded="rounded-xl" />
 
           <button
@@ -60,7 +62,11 @@ export const TrackCard: React.FC<TrackCardProps> = ({
         </div>
 
         {/* Title & Artist */}
-        <h3 className={`font-semibold text-sm truncate ${isCurrentTrack ? 'text-[#FFD600]' : 'text-white'}`}>
+        <h3
+          className={`font-semibold text-sm truncate ${
+            isCurrentTrack ? 'text-[#8A6500] dark:text-[#FFD600]' : 'text-[#121212] dark:text-white'
+          }`}
+        >
           {track.title}
         </h3>
         <button
@@ -71,19 +77,19 @@ export const TrackCard: React.FC<TrackCardProps> = ({
               onSelectArtist(track.artistId);
             }
           }}
-          className="text-xs text-[#A1A1A1] hover:text-white truncate block mt-0.5 text-left w-full transition-colors"
+          className="text-xs text-[#575757] hover:text-[#121212] dark:text-[#A1A1A1] dark:hover:text-white truncate block mt-0.5 text-left w-full transition-colors"
         >
           {track.artist}
         </button>
 
         {/* Clean Unboxed Metadata */}
-        <p className="text-[11px] text-[#A1A1A1] mt-1.5 truncate">
+        <p className="text-[11px] text-[#575757] dark:text-[#A1A1A1] mt-1.5 truncate">
           {track.genre} · {track.releaseDate}
         </p>
       </div>
 
       {/* Bottom Action Strip */}
-      <div className="mt-3 pt-2.5 border-t border-white/10 flex items-center justify-between gap-2">
+      <div className="mt-3 pt-2.5 border-t border-black/10 dark:border-white/10 flex items-center justify-between gap-2">
         <button
           type="button"
           onClick={(e) => {
@@ -92,10 +98,12 @@ export const TrackCard: React.FC<TrackCardProps> = ({
           }}
           aria-label={isLiked ? 'Remover dos favoritos' : 'Guardar nos favoritos'}
           className={`min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg transition-colors ${
-            isLiked ? 'text-[#FFD600]' : 'text-[#A1A1A1] hover:text-white'
+            isLiked
+              ? 'text-[#8A6500] dark:text-[#FFD600]'
+              : 'text-[#575757] hover:text-[#121212] dark:text-[#A1A1A1] dark:hover:text-white'
           }`}
         >
-          <Heart className={`w-4 h-4 ${isLiked ? 'fill-[#FFD600]' : ''}`} />
+          <Heart className={`w-4 h-4 ${isLiked ? 'fill-[#8A6500] dark:fill-[#FFD600]' : ''}`} />
         </button>
 
         <button
@@ -104,7 +112,7 @@ export const TrackCard: React.FC<TrackCardProps> = ({
             e.stopPropagation();
             onOpenDownload(track);
           }}
-          className="px-3 py-1.5 rounded-lg bg-[#191919] hover:bg-[#FFD600] text-white hover:text-[#101010] text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap"
+          className="px-3 py-1.5 rounded-lg bg-[#EFEFEA] hover:bg-[#FFD600] text-[#121212] hover:text-[#101010] dark:bg-[#191919] dark:hover:bg-[#FFD600] dark:text-white dark:hover:text-[#101010] text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap"
         >
           <ArrowDownToLine className="w-3.5 h-3.5" />
           <span>Download</span>

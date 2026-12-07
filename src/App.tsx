@@ -19,13 +19,24 @@ import {
   PendingSubmission,
   PlaybackMode,
   SignatureJob,
+  BookingRequest,
+  FeatProposal,
+  ArtistNotification,
+  AccountReport,
 } from './types';
 import { audioEngine, downloadTrackFile } from './utils/audioEngine';
-import { apiUrl } from './services/api';
+import {
+  apiUrl,
+  fetchPublicArtistsServer,
+  toggleFollowArtistServer,
+  updateUserProfileServer,
+} from './services/api';
 import {
   syncFavoritesToFirebase,
   fetchFavoritesFromFirebase,
   syncPlaylistsToFirebase,
+  syncUserToFirebase,
+  syncArtistProfileToFirebase,
   updateSubmissionStatusInFirebase,
   fetchPendingSubmissionsFromFirebase,
 } from './services/firebase';
@@ -45,6 +56,7 @@ import { AdminAccessModal } from './components/AdminAccessModal';
 
 import { HomeView } from './components/views/HomeView';
 import { DiscoverView } from './components/views/DiscoverView';
+import { ArtistsDirectoryView } from './components/views/ArtistsDirectoryView';
 import { SearchView } from './components/views/SearchView';
 import { TrackDetailView } from './components/views/TrackDetailView';
 import { ArtistDetailView } from './components/views/ArtistDetailView';
@@ -53,6 +65,9 @@ import { SubmitMusicView } from './components/views/SubmitMusicView';
 import { LibraryView } from './components/views/LibraryView';
 import { PlaylistDetailView } from './components/views/PlaylistDetailView';
 import { AccountView } from './components/views/AccountView';
+import { AuthOnboardingView } from './components/views/AuthOnboardingView';
+import { ListenerDashboardView } from './components/views/ListenerDashboardView';
+import { ArtistDashboardView } from './components/views/ArtistDashboardView';
 import { LegalView } from './components/views/LegalView';
 import { AdminDashboardView } from './components/views/AdminDashboardView';
 import defaultCover from './assets/images/cover_nilo_vibe_1796017081553.jpg';
@@ -60,9 +75,15 @@ import defaultCover from './assets/images/cover_nilo_vibe_1796017081553.jpg';
 const STORAGE_KEYS = {
   tracks: 'nilson_v2_tracks',
   artists: 'nilson_v2_artists',
+  genres: 'nilson_v2_genres',
   playlists: 'nilson_v2_playlists',
   liked: 'nilson_v2_liked',
   downloads: 'nilson_v2_downloads',
+  history: 'nilson_v2_history',
+  bookings: 'nilson_v2_bookings',
+  feats: 'nilson_v2_feats',
+  notifications: 'nilson_v2_notifications',
+  reports: 'nilson_v2_reports',
   articles: 'nilson_v2_articles',
   ads: 'nilson_v2_ads',
   submissions: 'nilson_v2_submissions',
@@ -115,7 +136,18 @@ export default function App() {
     return FEATURED_ARTISTS;
   });
 
-  const [genres] = useState<GenreCategory[]>(GENRES_LIST);
+  const [genres, setGenres] = useState<GenreCategory[]>(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEYS.genres);
+      if (raw) {
+        return mergeInitialItems(JSON.parse(raw), GENRES_LIST).map((g) => {
+          const def = GENRES_LIST.find((d) => d.id === g.id);
+          return def ? { ...g, imageUrl: def.imageUrl } : g;
+        });
+      }
+    } catch {}
+    return GENRES_LIST;
+  });
 
   const [playlists, setPlaylists] = useState<Playlist[]>(() => {
     try {
@@ -198,7 +230,47 @@ export default function App() {
     return [];
   });
 
-  // User Session (Optional artist account) & Admin Bearer Token (Memory-only)
+  const [playHistoryIds, setPlayHistoryIds] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEYS.history);
+      if (raw) return JSON.parse(raw);
+    } catch {}
+    return [];
+  });
+
+  const [bookingRequests, setBookingRequests] = useState<BookingRequest[]>(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEYS.bookings);
+      if (raw) return JSON.parse(raw);
+    } catch {}
+    return [];
+  });
+
+  const [featProposals, setFeatProposals] = useState<FeatProposal[]>(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEYS.feats);
+      if (raw) return JSON.parse(raw);
+    } catch {}
+    return [];
+  });
+
+  const [artistNotifications, setArtistNotifications] = useState<ArtistNotification[]>(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEYS.notifications);
+      if (raw) return JSON.parse(raw);
+    } catch {}
+    return [];
+  });
+
+  const [accountReports, setAccountReports] = useState<AccountReport[]>(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEYS.reports);
+      if (raw) return JSON.parse(raw);
+    } catch {}
+    return [];
+  });
+
+  // User Session (Listener or Artist) & Memory-only Tokens
   const [userSession, setUserSession] = useState<UserSession | null>(() => {
     try {
       const raw = localStorage.getItem('user_session');
@@ -207,11 +279,41 @@ export default function App() {
       return null;
     }
   });
+  const [userToken, setUserToken] = useState<string | null>(null);
   const [adminToken, setAdminToken] = useState<string | null>(null);
   const [adminName, setAdminName] = useState<string>('Administrador Nil-Son');
 
+  // Theme State (light | dark, persisted in localStorage)
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    try {
+      const saved = localStorage.getItem('nilson_theme');
+      if (saved === 'light' || saved === 'dark') return saved;
+    } catch {}
+    return 'dark';
+  });
+
+  const handleToggleTheme = useCallback(() => {
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  }, []);
+
+  useEffect(() => {
+    const isDark = theme === 'dark';
+    document.documentElement.classList.toggle('dark', isDark);
+    document.documentElement.style.colorScheme = theme;
+    try {
+      localStorage.setItem('nilson_theme', theme);
+    } catch {}
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', isDark ? '#101010' : '#F6F6F4');
+    }
+  }, [theme]);
+
   // Navigation & Route State
   const [currentView, setCurrentView] = useState<ViewType>('home');
+  const [authOnboardingMode, setAuthOnboardingMode] = useState<
+    'choose-role' | 'login' | 'register-listener' | 'register-artist'
+  >('choose-role');
   const [selectedTrackSlugOrId, setSelectedTrackSlugOrId] = useState<string | null>(null);
   const [selectedArtistSlugOrId, setSelectedArtistSlugOrId] = useState<string | null>(null);
   const [selectedPlaylistId, setSelectedPlaylistId] = useState<string | null>(null);
@@ -238,7 +340,6 @@ export default function App() {
   const [isAddToPlaylistOpen, setIsAddToPlaylistOpen] = useState(false);
   const [trackForPlaylist, setTrackForPlaylist] = useState<Track | null>(null);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
-  const [authModalMode, setAuthModalMode] = useState<'login' | 'register'>('register');
   const [isAdminAccessModalOpen, setIsAdminAccessModalOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -298,6 +399,12 @@ export default function App() {
 
   useEffect(() => {
     try {
+      localStorage.setItem(STORAGE_KEYS.genres, JSON.stringify(genres));
+    } catch {}
+  }, [genres]);
+
+  useEffect(() => {
+    try {
       localStorage.setItem(STORAGE_KEYS.playlists, JSON.stringify(playlists));
     } catch {}
   }, [playlists]);
@@ -332,12 +439,67 @@ export default function App() {
     } catch {}
   }, [downloadHistoryIds]);
 
-  // Sync Firebase submissions if configured
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.history, JSON.stringify(playHistoryIds));
+    } catch {}
+  }, [playHistoryIds]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.bookings, JSON.stringify(bookingRequests));
+    } catch {}
+  }, [bookingRequests]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.feats, JSON.stringify(featProposals));
+    } catch {}
+  }, [featProposals]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.notifications, JSON.stringify(artistNotifications));
+    } catch {}
+  }, [artistNotifications]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.reports, JSON.stringify(accountReports));
+    } catch {}
+  }, [accountReports]);
+
+  useEffect(() => {
+    try {
+      if (userSession) {
+        localStorage.setItem('user_session', JSON.stringify(userSession));
+      } else {
+        localStorage.removeItem('user_session');
+      }
+    } catch {}
+  }, [userSession]);
+
+  // Sync Firebase submissions & public server artists if configured
   useEffect(() => {
     fetchPendingSubmissionsFromFirebase()
       .then((remote) => {
         if (remote && remote.length > 0) {
           setPendingSubmissions((prev) => mergeInitialItems(prev, remote));
+        }
+      })
+      .catch(() => {});
+
+    fetchPublicArtistsServer()
+      .then((remoteArtists) => {
+        if (remoteArtists && remoteArtists.length > 0) {
+          setArtists((prev) =>
+            mergeInitialItems(remoteArtists, prev).map((a) => {
+              const demo = FEATURED_ARTISTS.find((d) => d.id === a.id);
+              return demo
+                ? { ...a, avatarUrl: a.avatarUrl || demo.avatarUrl, coverUrl: a.coverUrl || demo.coverUrl }
+                : a;
+            })
+          );
         }
       })
       .catch(() => {});
@@ -350,12 +512,24 @@ export default function App() {
       setCurrentView('home');
     } else if (clean === '/descobrir') {
       setCurrentView('discover');
+    } else if (clean === '/artistas') {
+      setCurrentView('artists-directory');
     } else if (clean === '/pesquisa') {
       setCurrentView('search');
     } else if (clean === '/biblioteca') {
       setCurrentView('library');
     } else if (clean === '/conta') {
       setCurrentView('account');
+    } else if (clean === '/entrar') {
+      setAuthOnboardingMode('login');
+      setCurrentView('auth-onboarding');
+    } else if (clean === '/registar') {
+      setAuthOnboardingMode('choose-role');
+      setCurrentView('auth-onboarding');
+    } else if (clean === '/painel-ouvinte') {
+      setCurrentView('listener-dashboard');
+    } else if (clean === '/painel-artista') {
+      setCurrentView('artist-dashboard');
     } else if (clean === '/enviar-musica') {
       setCurrentView('submit-music');
     } else if (clean === '/admin') {
@@ -398,9 +572,13 @@ export default function App() {
   const navigateTo = useCallback((view: ViewType, slugOrId?: string) => {
     let nextPath = '/';
     if (view === 'discover') nextPath = '/descobrir';
+    else if (view === 'artists-directory') nextPath = '/artistas';
     else if (view === 'search') nextPath = '/pesquisa';
     else if (view === 'library') nextPath = '/biblioteca';
     else if (view === 'account') nextPath = '/conta';
+    else if (view === 'auth-onboarding') nextPath = '/registar';
+    else if (view === 'listener-dashboard') nextPath = '/painel-ouvinte';
+    else if (view === 'artist-dashboard') nextPath = '/painel-artista';
     else if (view === 'submit-music') nextPath = '/enviar-musica';
     else if (view === 'admin-dashboard') nextPath = '/admin';
     else if (view === 'legal-about') nextPath = '/sobre';
@@ -464,13 +642,36 @@ export default function App() {
     [tracks, publishedTracks, selectedTrackSlugOrId]
   );
 
-  const selectedArtist = useMemo(
+  const visibleArtists = useMemo(
     () =>
-      artists.find(
-        (a) => a.id === selectedArtistSlugOrId || a.slug === selectedArtistSlugOrId
-      ) || artists[0],
-    [artists, selectedArtistSlugOrId]
+      artists.filter((a) => !a.moderationStatus || a.moderationStatus === 'approved'),
+    [artists]
   );
+
+  const selectedArtist = useMemo(() => {
+    const canView = (a: Artist) =>
+      !a.moderationStatus ||
+      a.moderationStatus === 'approved' ||
+      (userSession?.role === 'artist' &&
+        (a.userId === userSession.id || a.id === userSession.artistId)) ||
+      Boolean(adminToken);
+
+    const matched = artists.find(
+      (a) =>
+        (a.id === selectedArtistSlugOrId || a.slug === selectedArtistSlugOrId) &&
+        canView(a)
+    );
+    return matched || visibleArtists[0];
+  }, [artists, visibleArtists, selectedArtistSlugOrId, userSession, adminToken]);
+
+  const currentArtistProfile = useMemo(() => {
+    if (userSession?.role !== 'artist') return null;
+    return (
+      artists.find(
+        (a) => a.id === userSession.artistId || a.userId === userSession.id
+      ) || null
+    );
+  }, [userSession, artists]);
 
   const selectedPlaylist = useMemo(
     () => playlists.find((p) => p.id === selectedPlaylistId) || playlists[0],
@@ -486,23 +687,65 @@ export default function App() {
     );
   }, [currentView, articles, selectedArticleSlugOrId]);
 
-  // Dynamic Document Title & Meta Description for SEO
+  // Dynamic Document Title, Open Graph, Canonical & Schema.org Structured Data for SEO
   useEffect(() => {
     let title = 'NIL-SON MUSIC — A tua música, o teu espaço';
     let desc =
       'Plataforma digital dedicada à divulgação musical, descoberta de novos talentos em Angola, notícias musicais e downloads gratuitos.';
+    const currentUrl = `https://nilsonmusic.vercel.app${window.location.pathname}`;
+    let structuredData: Record<string, any> = {
+      '@context': 'https://schema.org',
+      '@type': 'WebSite',
+      name: 'NIL-SON MUSIC',
+      url: 'https://nilsonmusic.vercel.app',
+      description: desc,
+    };
 
     if (currentView === 'track-detail' && selectedTrack) {
       title = `${selectedTrack.title} — ${selectedTrack.artist} | NIL-SON MUSIC`;
-      desc = selectedTrack.description || `Ouça e faça download de ${selectedTrack.title} por ${selectedTrack.artist} na NIL-SON MUSIC.`;
+      desc =
+        selectedTrack.description ||
+        `Ouça e faça download de ${selectedTrack.title} por ${selectedTrack.artist} na NIL-SON MUSIC.`;
+      structuredData = {
+        '@context': 'https://schema.org',
+        '@type': 'MusicRecording',
+        name: selectedTrack.title,
+        byArtist: { '@type': 'MusicGroup', name: selectedTrack.artist },
+        genre: selectedTrack.genre,
+        datePublished: selectedTrack.releaseDate,
+        url: currentUrl,
+        description: desc,
+      };
     } else if (currentView === 'artist-detail' && selectedArtist) {
       title = `${selectedArtist.name} — Perfil Oficial | NIL-SON MUSIC`;
       desc = selectedArtist.bio;
+      structuredData = {
+        '@context': 'https://schema.org',
+        '@type': 'MusicGroup',
+        name: selectedArtist.name,
+        genre: selectedArtist.genres,
+        url: currentUrl,
+        description: desc,
+      };
     } else if (currentView === 'blog-detail' && selectedArticle) {
       title = `${selectedArticle.title} | Blog NIL-SON MUSIC`;
       desc = selectedArticle.excerpt;
+      structuredData = {
+        '@context': 'https://schema.org',
+        '@type': 'BlogPosting',
+        headline: selectedArticle.title,
+        author: { '@type': 'Person', name: selectedArticle.author },
+        datePublished: selectedArticle.publishedAt,
+        articleSection: selectedArticle.category,
+        url: currentUrl,
+        description: desc,
+      };
     } else if (currentView === 'discover') {
       title = 'Descobrir Músicas e Géneros | NIL-SON MUSIC';
+    } else if (currentView === 'artists-directory') {
+      title = 'Directório de Artistas | NIL-SON MUSIC';
+      desc =
+        'Descobre artistas, contrata talentos para espectáculos e cria novas colaborações musicais na NIL-SON MUSIC.';
     } else if (currentView === 'blog') {
       title = 'Blog e Notícias Musicais | NIL-SON MUSIC';
     } else if (currentView === 'submit-music') {
@@ -510,8 +753,26 @@ export default function App() {
     }
 
     document.title = title;
-    const metaDesc = document.querySelector('meta[name="description"]');
-    if (metaDesc) metaDesc.setAttribute('content', desc);
+    const setMeta = (selector: string, attr: string, val: string) => {
+      const el = document.querySelector(selector);
+      if (el) el.setAttribute(attr, val);
+    };
+    setMeta('meta[name="description"]', 'content', desc);
+    setMeta('meta[property="og:title"]', 'content', title);
+    setMeta('meta[property="og:description"]', 'content', desc);
+    setMeta('meta[property="og:url"]', 'content', currentUrl);
+    setMeta('meta[name="twitter:title"]', 'content', title);
+    setMeta('meta[name="twitter:description"]', 'content', desc);
+    setMeta('link[rel="canonical"]', 'href', currentUrl);
+
+    let ldEl = document.getElementById('dynamic-jsonld') as HTMLScriptElement | null;
+    if (!ldEl) {
+      ldEl = document.createElement('script');
+      ldEl.id = 'dynamic-jsonld';
+      ldEl.type = 'application/ld+json';
+      document.head.appendChild(ldEl);
+    }
+    ldEl.textContent = JSON.stringify(structuredData);
   }, [currentView, selectedTrack, selectedArtist, selectedArticle]);
 
   // Audio Playback Handlers
@@ -535,6 +796,7 @@ export default function App() {
       setTracks((prev) =>
         prev.map((t) => (t.id === track.id ? { ...t, playsCount: t.playsCount + 1 } : t))
       );
+      setPlayHistoryIds((prev) => [track.id, ...prev.filter((id) => id !== track.id)].slice(0, 50));
     },
     [currentTrack, isPlaying]
   );
@@ -810,8 +1072,60 @@ export default function App() {
     [publishedTracks, downloadHistoryIds]
   );
 
+  const handleToggleFollowArtist = useCallback(
+    (artistId: string) => {
+      if (!userSession) {
+        showToast('Crie uma conta gratuita de Ouvinte ou inicie sessão para seguir artistas.');
+        setAuthOnboardingMode('choose-role');
+        navigateTo('auth-onboarding');
+        return;
+      }
+      const prevFollowed = userSession.followedArtistIds || [];
+      const isCurrentlyFollowing = prevFollowed.includes(artistId);
+      const nextFollowed = isCurrentlyFollowing
+        ? prevFollowed.filter((id) => id !== artistId)
+        : [...prevFollowed, artistId];
+      const updatedSession: UserSession = {
+        ...userSession,
+        followedArtistIds: nextFollowed,
+      };
+      setUserSession(updatedSession);
+      setArtists((prev) =>
+        prev.map((a) =>
+          a.id === artistId
+            ? {
+                ...a,
+                followersCount: Math.max(
+                  0,
+                  (a.followersCount || 0) + (isCurrentlyFollowing ? -1 : 1)
+                ),
+              }
+            : a
+        )
+      );
+      if (userToken) {
+        toggleFollowArtistServer(userToken, artistId).catch(() => {});
+      }
+      syncUserToFirebase(updatedSession).catch(() => {});
+      showToast(
+        isCurrentlyFollowing
+          ? 'Deixou de seguir este artista.'
+          : 'Artista adicionado aos seus seguidos!'
+      );
+    },
+    [userSession, userToken, navigateTo, showToast]
+  );
+
+  const openAuthFlow = useCallback(
+    (mode: 'choose-role' | 'login' | 'register-listener' | 'register-artist') => {
+      setAuthOnboardingMode(mode);
+      navigateTo('auth-onboarding');
+    },
+    [navigateTo]
+  );
+
   return (
-    <div className="min-h-screen bg-[#101010] text-white flex flex-col">
+    <div className="min-h-screen bg-[#F6F6F4] text-[#121212] dark:bg-[#101010] dark:text-white flex flex-col transition-colors duration-200">
       <TopBar
         currentView={currentView}
         searchTerm={searchTerm}
@@ -819,6 +1133,8 @@ export default function App() {
         onSearchChange={setSearchTerm}
         userSession={userSession}
         isAdminAuthenticated={Boolean(adminToken)}
+        theme={theme}
+        onToggleTheme={handleToggleTheme}
       />
 
       <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 pt-6 pb-36 md:pb-28">
@@ -826,7 +1142,7 @@ export default function App() {
           <HomeView
             featuredTrack={featuredTrack}
             tracks={publishedTracks}
-            artists={artists}
+            artists={visibleArtists}
             genres={genres}
             playlists={playlists}
             articles={articles}
@@ -873,10 +1189,18 @@ export default function App() {
             }}
             onToggleLike={handleToggleLike}
             onSelectArtist={(id) => {
-              const art = artists.find((a) => a.id === id);
+              const art = visibleArtists.find((a) => a.id === id);
               navigateTo('artist-detail', art?.slug || id);
             }}
             onSelectPlaylist={(plId) => navigateTo('playlist-detail', plId)}
+          />
+        )}
+
+        {currentView === 'artists-directory' && (
+          <ArtistsDirectoryView
+            artists={artists}
+            onSelectArtist={(slugOrId) => navigateTo('artist-detail', slugOrId)}
+            onRegisterAsArtist={() => openAuthFlow('register-artist')}
           />
         )}
 
@@ -885,7 +1209,7 @@ export default function App() {
             searchTerm={searchTerm}
             onSearchChange={setSearchTerm}
             tracks={publishedTracks}
-            artists={artists}
+            artists={visibleArtists}
             genres={genres}
             articles={articles}
             currentTrack={currentTrack}
@@ -899,7 +1223,7 @@ export default function App() {
             }}
             onToggleLike={handleToggleLike}
             onSelectArtist={(id) => {
-              const art = artists.find((a) => a.id === id);
+              const art = visibleArtists.find((a) => a.id === id);
               navigateTo('artist-detail', art?.slug || id);
             }}
             onSelectGenre={(genreName) => {
@@ -917,8 +1241,11 @@ export default function App() {
             adBanners={adBanners}
             currentTrack={currentTrack}
             isPlaying={isPlaying}
+            currentTime={currentTime}
+            duration={duration}
             likedTrackIds={likedTrackIds}
             onPlayToggle={handlePlayTrack}
+            onSeek={handleSeek}
             onOpenDownloadModal={(t) => {
               setTrackToDownload(t);
               setIsDownloadModalOpen(true);
@@ -950,6 +1277,9 @@ export default function App() {
           <ArtistDetailView
             artist={selectedArtist}
             tracks={publishedTracks}
+            userSession={userSession}
+            userToken={userToken}
+            isFollowing={Boolean(userSession?.followedArtistIds?.includes(selectedArtist.id))}
             currentTrack={currentTrack}
             isPlaying={isPlaying}
             likedTrackIds={likedTrackIds}
@@ -960,6 +1290,48 @@ export default function App() {
               setIsDownloadModalOpen(true);
             }}
             onToggleLike={handleToggleLike}
+            onToggleFollow={handleToggleFollowArtist}
+            onRecordViewLocal={(artId) =>
+              setArtists((prev) =>
+                prev.map((a) =>
+                  a.id === artId ? { ...a, profileViews: (a.profileViews || 0) + 1 } : a
+                )
+              )
+            }
+            onBookingSubmitted={(req) => {
+              setBookingRequests((prev) => [req, ...prev]);
+              setArtistNotifications((prev) => [
+                {
+                  id: `notif-${Date.now()}`,
+                  targetArtistId: req.targetArtistId,
+                  type: 'booking',
+                  title: `Novo pedido de Booking: ${req.requesterName}`,
+                  body: `${req.eventType} em ${req.city}, ${req.country} (${req.eventDate})`,
+                  read: false,
+                  relatedId: req.id,
+                  createdAt: new Date().toISOString(),
+                },
+                ...prev,
+              ]);
+            }}
+            onFeatSubmitted={(prop) => {
+              setFeatProposals((prev) => [prop, ...prev]);
+              setArtistNotifications((prev) => [
+                {
+                  id: `notif-${Date.now()}`,
+                  targetArtistId: prop.targetArtistId,
+                  type: 'feat',
+                  title: `Nova proposta de Feat de ${prop.artistName}`,
+                  body: `${prop.projectTitle} (${prop.collabType})`,
+                  read: false,
+                  relatedId: prop.id,
+                  createdAt: new Date().toISOString(),
+                },
+                ...prev,
+              ]);
+            }}
+            onReportSubmitted={(rep) => setAccountReports((prev) => [rep, ...prev])}
+            onShowToast={showToast}
             onNavigateBack={() => navigateTo('home')}
           />
         )}
@@ -1032,14 +1404,14 @@ export default function App() {
           <AccountView
             userSession={userSession}
             isAdminAuthenticated={Boolean(adminToken)}
-            onOpenAuthModal={(mode) => {
-              setAuthModalMode(mode);
-              setIsAuthModalOpen(true);
-            }}
+            theme={theme}
+            onToggleTheme={handleToggleTheme}
+            onOpenAuthOnboarding={openAuthFlow}
             onOpenAdminAccessModal={() => setIsAdminAccessModalOpen(true)}
             onLogoutUser={() => {
               localStorage.removeItem('user_session');
               setUserSession(null);
+              setUserToken(null);
               showToast('Sessão encerrada.');
             }}
             onLogoutAdmin={() => {
@@ -1047,6 +1419,171 @@ export default function App() {
               showToast('Sessão administrativa terminada.');
             }}
             onNavigate={(v) => navigateTo(v)}
+          />
+        )}
+
+        {currentView === 'auth-onboarding' && (
+          <AuthOnboardingView
+            key={authOnboardingMode}
+            initialMode={authOnboardingMode}
+            legacySessionToMigrate={userSession && !userSession.role ? userSession : null}
+            onAuthComplete={({ session, token, artistProfile, isNewRegistration }) => {
+              setUserSession(session);
+              if (token) setUserToken(token);
+              if (artistProfile) {
+                setArtists((prev) => {
+                  const exists = prev.some((a) => a.id === artistProfile.id);
+                  return exists
+                    ? prev.map((a) => (a.id === artistProfile.id ? { ...a, ...artistProfile } : a))
+                    : [artistProfile, ...prev];
+                });
+              }
+              fetchFavoritesFromFirebase(session.id)
+                .then((cloudLikes) => {
+                  if (cloudLikes && cloudLikes.length > 0) {
+                    setLikedTrackIds(
+                      (prev) => new Set<string>([...(Array.from(prev) as string[]), ...cloudLikes])
+                    );
+                  }
+                })
+                .catch(() => {});
+              showToast(
+                isNewRegistration
+                  ? `Conta criada! Bem-vindo, ${session.name}!`
+                  : `Bem-vindo de volta, ${session.name}!`
+              );
+              navigateTo(session.role === 'artist' ? 'artist-dashboard' : 'listener-dashboard');
+            }}
+            onShowToast={showToast}
+            onBack={() => navigateTo('account')}
+          />
+        )}
+
+        {currentView === 'listener-dashboard' && (
+          userSession ? (
+            <ListenerDashboardView
+              userSession={userSession}
+              userToken={userToken}
+              tracks={publishedTracks}
+              artists={visibleArtists}
+              playlists={playlists}
+              likedTrackIds={likedTrackIds}
+              playHistoryIds={playHistoryIds}
+              currentTrack={currentTrack}
+              isPlaying={isPlaying}
+              onPlayToggle={handlePlayTrack}
+              onOpenTrack={(t) => navigateTo('track-detail', t.slug)}
+              onOpenDownloadModal={(t) => {
+                setTrackToDownload(t);
+                setIsDownloadModalOpen(true);
+              }}
+              onToggleLike={handleToggleLike}
+              onSelectArtist={(id) => {
+                const art = visibleArtists.find((a) => a.id === id);
+                navigateTo('artist-detail', art?.slug || id);
+              }}
+              onToggleFollowArtist={handleToggleFollowArtist}
+              onCreatePlaylist={() => setIsCreatePlaylistOpen(true)}
+              onSelectPlaylist={(plId) => navigateTo('playlist-detail', plId)}
+              onUpdateUserSession={(updated) => {
+                setUserSession(updated);
+                if (userToken) {
+                  updateUserProfileServer(userToken, {
+                    name: updated.name,
+                    country: updated.country,
+                    avatarUrl: updated.avatarUrl,
+                    favoriteGenres: updated.favoriteGenres,
+                  }).catch(() => {});
+                }
+              }}
+              onNavigate={(v) => navigateTo(v)}
+              onLogout={() => {
+                localStorage.removeItem('user_session');
+                setUserSession(null);
+                setUserToken(null);
+                showToast('Sessão encerrada.');
+                navigateTo('home');
+              }}
+              onShowToast={showToast}
+            />
+          ) : (
+            <AuthOnboardingView
+              initialMode="login"
+              onAuthComplete={({ session, token, artistProfile }) => {
+                setUserSession(session);
+                if (token) setUserToken(token);
+                if (artistProfile) {
+                  setArtists((prev) => [artistProfile, ...prev.filter((a) => a.id !== artistProfile.id)]);
+                }
+                navigateTo(session.role === 'artist' ? 'artist-dashboard' : 'listener-dashboard');
+              }}
+              onShowToast={showToast}
+              onBack={() => navigateTo('home')}
+            />
+          )
+        )}
+
+        {currentView === 'artist-dashboard' && (
+          <ArtistDashboardView
+            userSession={userSession}
+            userToken={userToken}
+            artistProfile={currentArtistProfile}
+            tracks={tracks}
+            bookingRequests={bookingRequests}
+            featProposals={featProposals}
+            notifications={artistNotifications}
+            currentTrack={currentTrack}
+            isPlaying={isPlaying}
+            likedTrackIds={likedTrackIds}
+            onPlayToggle={handlePlayTrack}
+            onOpenTrack={(t) => navigateTo('track-detail', t.slug)}
+            onOpenDownloadModal={(t) => {
+              setTrackToDownload(t);
+              setIsDownloadModalOpen(true);
+            }}
+            onToggleLike={handleToggleLike}
+            onUpdateArtistProfile={(updated) => {
+              setArtists((prev) => {
+                const exists = prev.some((a) => a.id === updated.id);
+                return exists ? prev.map((a) => (a.id === updated.id ? updated : a)) : [updated, ...prev];
+              });
+              syncArtistProfileToFirebase(updated).catch(() => {});
+            }}
+            onUpdateBookingRequest={(updated) =>
+              setBookingRequests((prev) =>
+                prev.map((b) => (b.id === updated.id ? updated : b))
+              )
+            }
+            onUpdateFeatProposal={(updated) =>
+              setFeatProposals((prev) =>
+                prev.map((f) => (f.id === updated.id ? updated : f))
+              )
+            }
+            onMarkNotificationRead={(id) =>
+              setArtistNotifications((prev) =>
+                prev.map((n) => (n.id === id ? { ...n, read: true } : n))
+              )
+            }
+            onSyncServerOpportunities={({ bookings, feats, notifications }) => {
+              if (bookings.length > 0) {
+                setBookingRequests((prev) => mergeInitialItems(bookings, prev));
+              }
+              if (feats.length > 0) {
+                setFeatProposals((prev) => mergeInitialItems(feats, prev));
+              }
+              if (notifications.length > 0) {
+                setArtistNotifications((prev) => mergeInitialItems(notifications, prev));
+              }
+            }}
+            onNavigate={(v, slug) => navigateTo(v, slug)}
+            onLogout={() => {
+              localStorage.removeItem('user_session');
+              setUserSession(null);
+              setUserToken(null);
+              showToast('Sessão artística encerrada.');
+              navigateTo('home');
+            }}
+            onShowToast={showToast}
           />
         )}
 
@@ -1097,7 +1634,29 @@ export default function App() {
             onApproveSubmission={handleApproveSubmission}
             onRejectSubmission={handleRejectSubmission}
             onAddArtist={(art) => setArtists((prev) => [art, ...prev])}
+            onUpdateArtist={(updated) =>
+              setArtists((prev) => prev.map((a) => (a.id === updated.id ? updated : a)))
+            }
+            onDeleteArtist={(id) => {
+              setArtists((prev) => prev.filter((a) => a.id !== id));
+              showToast('Artista removido.');
+            }}
+            onUpsertGenre={(genre) =>
+              setGenres((prev) => {
+                const exists = prev.some((g) => g.id === genre.id);
+                return exists
+                  ? prev.map((g) => (g.id === genre.id ? genre : g))
+                  : [...prev, genre];
+              })
+            }
+            onDeleteGenre={(id) => {
+              setGenres((prev) => prev.filter((g) => g.id !== id));
+              showToast('Género removido.');
+            }}
             onAddArticle={(art) => setArticles((prev) => [art, ...prev])}
+            onUpdateArticle={(updated) =>
+              setArticles((prev) => prev.map((a) => (a.id === updated.id ? updated : a)))
+            }
             onDeleteArticle={(id) => {
               setArticles((prev) => prev.filter((a) => a.id !== id));
               showToast('Artigo removido.');
@@ -1113,11 +1672,29 @@ export default function App() {
             onDeleteAdBanner={(id) =>
               setAdBanners((prev) => prev.filter((b) => b.id !== id))
             }
+            bookingRequests={bookingRequests}
+            featProposals={featProposals}
+            accountReports={accountReports}
+            onUpdateReport={(updated) =>
+              setAccountReports((prev) =>
+                prev.some((r) => r.id === updated.id)
+                  ? prev.map((r) => (r.id === updated.id ? updated : r))
+                  : [updated, ...prev]
+              )
+            }
+            onSelectArtistPublic={(artId) => {
+              const art = artists.find((a) => a.id === artId);
+              navigateTo('artist-detail', art?.slug || artId);
+            }}
             onShowToast={showToast}
           />
         )}
 
-        <Footer onNavigate={(v) => navigateTo(v)} />
+        <Footer
+          onNavigate={(v) => navigateTo(v)}
+          theme={theme}
+          onToggleTheme={handleToggleTheme}
+        />
       </main>
 
       {/* Fixed Persistent Bottom Audio Player */}
@@ -1202,18 +1779,7 @@ export default function App() {
       <AuthModal
         isOpen={isAuthModalOpen}
         onClose={() => setIsAuthModalOpen(false)}
-        initialMode={authModalMode}
-        onAuthSuccess={(session) => {
-          setUserSession(session);
-          fetchFavoritesFromFirebase(session.id)
-            .then((cloudLikes) => {
-              if (cloudLikes && cloudLikes.length > 0) {
-                setLikedTrackIds((prev) => new Set<string>([...(Array.from(prev) as string[]), ...cloudLikes]));
-              }
-            })
-            .catch(() => {});
-          showToast(`Bem-vindo, ${session.name}!`);
-        }}
+        onSelectFlow={openAuthFlow}
       />
 
       <AdminAccessModal

@@ -105,24 +105,24 @@ export const SearchView: React.FC<SearchViewProps> = ({
   return (
     <div className="space-y-8 pb-6">
       <div className="space-y-4">
-        <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-white">Pesquisa</h1>
+        <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#121212] dark:text-white">Pesquisa</h1>
 
         {/* Main Search Input */}
         <div className="relative">
-          <Search className="w-5 h-5 text-[#A1A1A1] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="w-5 h-5 text-[#575757] dark:text-[#A1A1A1] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="search"
             value={searchTerm}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Pesquisar músicas, artistas, álbuns, notícias ou géneros..."
-            className="w-full h-12 bg-[#191919] border border-white/10 focus:border-[#FFD600] rounded-2xl pl-12 pr-10 text-sm text-white placeholder-[#A1A1A1] outline-none"
+            className="w-full h-12 bg-white dark:bg-[#191919] border border-black/10 dark:border-white/10 focus:border-[#C79A00] dark:focus:border-[#FFD600] rounded-2xl pl-12 pr-10 text-sm text-[#121212] dark:text-white placeholder-[#575757] dark:placeholder-[#A1A1A1] shadow-xs dark:shadow-none outline-none"
           />
           {searchTerm && (
             <button
               type="button"
               onClick={() => onSearchChange('')}
               aria-label="Limpar pesquisa"
-              className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-[#A1A1A1] hover:text-white"
+              className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-[#575757] hover:text-[#121212] dark:text-[#A1A1A1] dark:hover:text-white"
             >
               <X className="w-4 h-4" />
             </button>
@@ -135,21 +135,21 @@ export const SearchView: React.FC<SearchViewProps> = ({
             value={sortOrder}
             onChange={(e) => setSortOrder(e.target.value as any)}
             aria-label="Ordenar por"
-            className="h-10 bg-[#191919] border border-white/10 rounded-xl px-3 text-xs text-white outline-none focus:border-[#FFD600]"
+            className="h-10 bg-white dark:bg-[#191919] border border-black/10 dark:border-white/10 rounded-xl px-3 text-xs text-[#121212] dark:text-white outline-none focus:border-[#C79A00] dark:focus:border-[#FFD600]"
           >
-            <option value="date">Ordenar: Mais recentes (Data)</option>
-            <option value="popularity">Ordenar: Popularidade</option>
+            <option value="date" className="bg-white text-[#121212] dark:bg-[#191919] dark:text-white">Ordenar: Mais recentes (Data)</option>
+            <option value="popularity" className="bg-white text-[#121212] dark:bg-[#191919] dark:text-white">Ordenar: Popularidade</option>
           </select>
 
           <select
             value={genreFilter}
             onChange={(e) => setGenreFilter(e.target.value)}
             aria-label="Filtrar por género"
-            className="h-10 bg-[#191919] border border-white/10 rounded-xl px-3 text-xs text-white outline-none focus:border-[#FFD600]"
+            className="h-10 bg-white dark:bg-[#191919] border border-black/10 dark:border-white/10 rounded-xl px-3 text-xs text-[#121212] dark:text-white outline-none focus:border-[#C79A00] dark:focus:border-[#FFD600]"
           >
-            <option value="Todos">Género: Todos</option>
+            <option value="Todos" className="bg-white text-[#121212] dark:bg-[#191919] dark:text-white">Género: Todos</option>
             {genres.map((g) => (
-              <option key={g.id} value={g.name}>
+              <option key={g.id} value={g.name} className="bg-white text-[#121212] dark:bg-[#191919] dark:text-white">
                 {g.name}
               </option>
             ))}
@@ -159,11 +159,11 @@ export const SearchView: React.FC<SearchViewProps> = ({
             value={artistFilter}
             onChange={(e) => setArtistFilter(e.target.value)}
             aria-label="Filtrar por artista"
-            className="h-10 bg-[#191919] border border-white/10 rounded-xl px-3 text-xs text-white outline-none focus:border-[#FFD600]"
+            className="h-10 bg-white dark:bg-[#191919] border border-black/10 dark:border-white/10 rounded-xl px-3 text-xs text-[#121212] dark:text-white outline-none focus:border-[#C79A00] dark:focus:border-[#FFD600]"
           >
-            <option value="Todos">Artista: Todos</option>
+            <option value="Todos" className="bg-white text-[#121212] dark:bg-[#191919] dark:text-white">Artista: Todos</option>
             {artists.map((a) => (
-              <option key={a.id} value={a.name}>
+              <option key={a.id} value={a.name} className="bg-white text-[#121212] dark:bg-[#191919] dark:text-white">
                 {a.name}
               </option>
             ))}
@@ -173,11 +173,11 @@ export const SearchView: React.FC<SearchViewProps> = ({
 
       {/* Músicas */}
       <section className="space-y-3">
-        <h2 className="font-display text-lg font-bold text-white">
+        <h2 className="font-display text-lg font-bold text-[#121212] dark:text-white">
           Músicas ({matchingTracks.length})
         </h2>
         {matchingTracks.length === 0 ? (
-          <p className="text-xs text-[#A1A1A1] bg-[#191919] p-6 rounded-2xl border border-white/10">
+          <p className="text-xs text-[#575757] dark:text-[#A1A1A1] bg-white dark:bg-[#191919] p-6 rounded-2xl border border-black/10 dark:border-white/10">
             Nenhuma música encontrada com os filtros actuais.
           </p>
         ) : (
@@ -203,20 +203,20 @@ export const SearchView: React.FC<SearchViewProps> = ({
       {/* Artistas */}
       {matchingArtists.length > 0 && (
         <section className="space-y-3">
-          <h2 className="font-display text-lg font-bold text-white">Artistas</h2>
+          <h2 className="font-display text-lg font-bold text-[#121212] dark:text-white">Artistas</h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
             {matchingArtists.map((artist) => (
               <button
                 key={artist.id}
                 type="button"
                 onClick={() => onSelectArtist(artist.id)}
-                className="bg-[#202020] hover:bg-[#262626] rounded-2xl p-4 text-center border border-white/5 transition-colors"
+                className="bg-white hover:bg-[#FAFAF7] dark:bg-[#202020] dark:hover:bg-[#262626] rounded-2xl p-4 text-center border border-black/10 dark:border-white/5 shadow-xs dark:shadow-none transition-colors"
               >
                 <div className="w-20 h-20 mx-auto rounded-full overflow-hidden mb-2.5">
                   <CoverArt src={artist.avatarUrl} alt={artist.name} rounded="rounded-full" />
                 </div>
-                <p className="text-sm font-semibold text-white truncate">{artist.name}</p>
-                <p className="text-xs text-[#A1A1A1] truncate">{artist.genres[0]}</p>
+                <p className="text-sm font-semibold text-[#121212] dark:text-white truncate">{artist.name}</p>
+                <p className="text-xs text-[#575757] dark:text-[#A1A1A1] truncate">{artist.genres[0]}</p>
               </button>
             ))}
           </div>
@@ -226,21 +226,21 @@ export const SearchView: React.FC<SearchViewProps> = ({
       {/* Álbuns */}
       {matchingAlbums.length > 0 && (
         <section className="space-y-3">
-          <h2 className="font-display text-lg font-bold text-white">Álbuns e EPs</h2>
+          <h2 className="font-display text-lg font-bold text-[#121212] dark:text-white">Álbuns e EPs</h2>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             {matchingAlbums.map((t) => (
               <button
                 key={t.album}
                 type="button"
                 onClick={() => onOpenTrack(t)}
-                className="bg-[#202020] hover:bg-[#262626] rounded-2xl p-3 text-left border border-white/5 flex items-center gap-3 transition-colors"
+                className="bg-white hover:bg-[#FAFAF7] dark:bg-[#202020] dark:hover:bg-[#262626] rounded-2xl p-3 text-left border border-black/10 dark:border-white/5 shadow-xs dark:shadow-none flex items-center gap-3 transition-colors"
               >
                 <div className="w-12 h-12 rounded-xl overflow-hidden shrink-0">
                   <CoverArt src={t.coverUrl} alt={t.album} rounded="rounded-xl" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs font-semibold text-white truncate">{t.album}</p>
-                  <p className="text-[11px] text-[#A1A1A1] truncate">{t.artist}</p>
+                  <p className="text-xs font-semibold text-[#121212] dark:text-white truncate">{t.album}</p>
+                  <p className="text-[11px] text-[#575757] dark:text-[#A1A1A1] truncate">{t.artist}</p>
                 </div>
               </button>
             ))}
@@ -251,17 +251,17 @@ export const SearchView: React.FC<SearchViewProps> = ({
       {/* Notícias */}
       {matchingArticles.length > 0 && (
         <section className="space-y-3">
-          <h2 className="font-display text-lg font-bold text-white">Notícias e Blog</h2>
+          <h2 className="font-display text-lg font-bold text-[#121212] dark:text-white">Notícias e Blog</h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {matchingArticles.map((article) => (
               <button
                 key={article.id}
                 type="button"
                 onClick={() => onOpenArticle(article)}
-                className="bg-[#202020] hover:bg-[#262626] rounded-2xl p-4 text-left border border-white/5 space-y-1.5 transition-colors"
+                className="bg-white hover:bg-[#FAFAF7] dark:bg-[#202020] dark:hover:bg-[#262626] rounded-2xl p-4 text-left border border-black/10 dark:border-white/5 shadow-xs dark:shadow-none space-y-1.5 transition-colors"
               >
-                <p className="text-[11px] text-[#FFD600]">{article.category} · {article.publishedAt}</p>
-                <p className="text-sm font-semibold text-white line-clamp-2">{article.title}</p>
+                <p className="text-[11px] font-medium text-[#8A6500] dark:text-[#FFD600]">{article.category} · {article.publishedAt}</p>
+                <p className="text-sm font-semibold text-[#121212] dark:text-white line-clamp-2">{article.title}</p>
               </button>
             ))}
           </div>
@@ -271,14 +271,14 @@ export const SearchView: React.FC<SearchViewProps> = ({
       {/* Géneros */}
       {matchingGenres.length > 0 && (
         <section className="space-y-3">
-          <h2 className="font-display text-lg font-bold text-white">Géneros</h2>
+          <h2 className="font-display text-lg font-bold text-[#121212] dark:text-white">Géneros</h2>
           <div className="flex flex-wrap gap-2">
             {matchingGenres.map((g) => (
               <button
                 key={g.id}
                 type="button"
                 onClick={() => onSelectGenre(g.name)}
-                className="px-4 py-2 rounded-xl bg-[#202020] hover:bg-[#FFD600] text-white hover:text-[#101010] border border-white/10 text-xs font-semibold transition-colors"
+                className="px-4 py-2 rounded-xl bg-white hover:bg-[#FFD600] text-[#121212] hover:text-[#101010] dark:bg-[#202020] dark:hover:bg-[#FFD600] dark:text-white dark:hover:text-[#101010] border border-black/10 dark:border-white/10 text-xs font-semibold transition-colors"
               >
                 {g.name}
               </button>

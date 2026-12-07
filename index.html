@@ -24,6 +24,19 @@
     />
     <meta name="theme-color" content="#101010" />
     <link rel="canonical" href="https://nilsonmusic.vercel.app/" />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('nilson_theme');
+          var theme = saved === 'light' || saved === 'dark' ? saved : 'dark';
+          document.documentElement.classList.toggle('dark', theme === 'dark');
+          var metaTheme = document.querySelector('meta[name="theme-color"]');
+          if (metaTheme) {
+            metaTheme.setAttribute('content', theme === 'dark' ? '#101010' : '#F6F6F4');
+          }
+        } catch (e) {}
+      })();
+    </script>
 
     <!-- Typography: Outfit (Display), Plus Jakarta Sans (Body), JetBrains Mono (Tabular Metrics) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -76,7 +89,7 @@
       }
     </script>
   </head>
-  <body class="bg-[#101010] text-[#FFFFFF] antialiased selection:bg-[#FFD600] selection:text-[#101010]">
+  <body class="bg-[#F6F6F4] text-[#121212] dark:bg-[#101010] dark:text-[#FFFFFF] antialiased selection:bg-[#FFD600] selection:text-[#101010] transition-colors duration-200">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

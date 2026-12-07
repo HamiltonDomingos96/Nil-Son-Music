@@ -45,44 +45,44 @@ export const CreatePlaylistModal: React.FC<CreatePlaylistModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="bg-[#191919] border border-white/10 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl p-6 relative"
+        className="bg-white dark:bg-[#191919] border border-black/10 dark:border-white/10 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl p-6 relative"
         onClick={(e) => e.stopPropagation()}
       >
         <button
           type="button"
           onClick={onClose}
           aria-label="Fechar"
-          className="absolute top-4 right-4 p-2 rounded-xl text-[#A1A1A1] hover:text-white"
+          className="absolute top-4 right-4 p-2 rounded-xl text-[#575757] hover:text-[#121212] dark:text-[#A1A1A1] dark:hover:text-white"
         >
           <X className="w-5 h-5" />
         </button>
 
-        <h2 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
-          <PlusSquare className="w-5 h-5 text-[#FFD600]" />
+        <h2 className="text-lg font-bold text-[#121212] dark:text-white mb-4 flex items-center gap-2">
+          <PlusSquare className="w-5 h-5 text-[#8A6500] dark:text-[#FFD600]" />
           <span>Criar Nova Playlist</span>
         </h2>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-white mb-1.5">Nome da Playlist</label>
+            <label className="block text-xs font-semibold text-[#121212] dark:text-white mb-1.5">Nome da Playlist</label>
             <input
               type="text"
               required
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Ex: Afro House Luanda"
-              className="w-full h-11 bg-[#101010] border border-white/10 focus:border-[#FFD600] rounded-xl px-3.5 text-sm text-white placeholder-[#A1A1A1] outline-none"
+              className="w-full h-11 bg-[#F5F5F2] dark:bg-[#101010] border border-black/10 dark:border-white/10 focus:border-[#C79A00] dark:focus:border-[#FFD600] rounded-xl px-3.5 text-sm text-[#121212] dark:text-white placeholder-[#575757] dark:placeholder-[#A1A1A1] outline-none"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-white mb-1.5">Descrição (opcional)</label>
+            <label className="block text-xs font-semibold text-[#121212] dark:text-white mb-1.5">Descrição (opcional)</label>
             <textarea
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Descreva o estilo das faixas..."
               rows={3}
-              className="w-full bg-[#101010] border border-white/10 focus:border-[#FFD600] rounded-xl p-3 text-sm text-white placeholder-[#A1A1A1] outline-none resize-none"
+              className="w-full bg-[#F5F5F2] dark:bg-[#101010] border border-black/10 dark:border-white/10 focus:border-[#C79A00] dark:focus:border-[#FFD600] rounded-xl p-3 text-sm text-[#121212] dark:text-white placeholder-[#575757] dark:placeholder-[#A1A1A1] outline-none resize-none"
             />
           </div>
 

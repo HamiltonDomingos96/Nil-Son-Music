@@ -37,13 +37,13 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
 
   return (
     <div className="space-y-6 pb-8">
-      <div className="rounded-3xl bg-[#191919] border border-white/10 p-5 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="rounded-3xl bg-white dark:bg-[#191919] border border-black/10 dark:border-white/10 p-5 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs dark:shadow-none">
         <div>
-          <p className="text-xs font-semibold text-[#FFD600]">Biblioteca Pessoal</p>
-          <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-white mt-1">
+          <p className="text-xs font-semibold text-[#8A6500] dark:text-[#FFD600]">Biblioteca Pessoal</p>
+          <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#121212] dark:text-white mt-1">
             A Tua Colecção
           </h1>
-          <p className="text-xs sm:text-sm text-[#A1A1A1] mt-1">
+          <p className="text-xs sm:text-sm text-[#575757] dark:text-[#A1A1A1] mt-1">
             Favoritos, playlists personalizadas e downloads realizados neste dispositivo — acesso livre sem login.
           </p>
         </div>
@@ -66,7 +66,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
           className={`h-9 px-4 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors ${
             activeTab === 'liked'
               ? 'bg-[#FFD600] text-[#101010]'
-              : 'bg-[#191919] text-[#A1A1A1] hover:text-white border border-white/10'
+              : 'bg-white dark:bg-[#191919] text-[#575757] dark:text-[#A1A1A1] hover:text-[#121212] dark:hover:text-white border border-black/10 dark:border-white/10'
           }`}
         >
           <Heart className="w-3.5 h-3.5" />
@@ -79,7 +79,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
           className={`h-9 px-4 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors ${
             activeTab === 'playlists'
               ? 'bg-[#FFD600] text-[#101010]'
-              : 'bg-[#191919] text-[#A1A1A1] hover:text-white border border-white/10'
+              : 'bg-white dark:bg-[#191919] text-[#575757] dark:text-[#A1A1A1] hover:text-[#121212] dark:hover:text-white border border-black/10 dark:border-white/10'
           }`}
         >
           <Music2 className="w-3.5 h-3.5" />
@@ -92,7 +92,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
           className={`h-9 px-4 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors ${
             activeTab === 'downloads'
               ? 'bg-[#FFD600] text-[#101010]'
-              : 'bg-[#191919] text-[#A1A1A1] hover:text-white border border-white/10'
+              : 'bg-white dark:bg-[#191919] text-[#575757] dark:text-[#A1A1A1] hover:text-[#121212] dark:hover:text-white border border-black/10 dark:border-white/10'
           }`}
         >
           <ArrowDownToLine className="w-3.5 h-3.5" />
@@ -101,12 +101,14 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
       </div>
 
       {activeTab === 'liked' && (
-        <div className="bg-[#191919] border border-white/10 rounded-2xl p-2 sm:p-4">
+        <div className="bg-white dark:bg-[#191919] border border-black/10 dark:border-white/10 rounded-2xl p-2 sm:p-4 shadow-xs dark:shadow-none">
           {likedTracks.length === 0 ? (
             <div className="py-12 text-center space-y-2">
-              <Heart className="w-10 h-10 text-[#A1A1A1] mx-auto" />
-              <p className="text-sm font-semibold text-white">Sem músicas nos favoritos</p>
-              <p className="text-xs text-[#A1A1A1]">
+              <Heart className="w-10 h-10 text-[#575757] dark:text-[#A1A1A1] mx-auto" />
+              <p className="text-sm font-semibold text-[#121212] dark:text-white">
+                Sem músicas nos favoritos
+              </p>
+              <p className="text-xs text-[#575757] dark:text-[#A1A1A1]">
                 Toque no coração de qualquer música para guardá-la aqui.
               </p>
             </div>
@@ -138,14 +140,16 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
               key={pl.id}
               type="button"
               onClick={() => onSelectPlaylist(pl.id)}
-              className="bg-[#202020] hover:bg-[#262626] rounded-2xl p-3.5 text-left border border-white/5 hover:border-white/15 transition-colors flex flex-col"
+              className="bg-white hover:bg-[#FAFAF7] dark:bg-[#202020] dark:hover:bg-[#262626] rounded-2xl p-3.5 text-left border border-black/10 hover:border-black/20 dark:border-white/5 dark:hover:border-white/15 shadow-xs dark:shadow-none transition-colors flex flex-col"
             >
-              <div className="aspect-square w-full rounded-xl overflow-hidden mb-3 bg-[#191919]">
+              <div className="aspect-square w-full rounded-xl overflow-hidden mb-3 bg-[#EFEFEA] dark:bg-[#191919]">
                 <CoverArt src={pl.coverUrl} alt={pl.title} rounded="rounded-xl" />
               </div>
-              <h3 className="text-sm font-semibold text-white truncate">{pl.title}</h3>
-              <p className="text-xs text-[#A1A1A1] line-clamp-2 mt-0.5">{pl.description}</p>
-              <p className="text-[11px] font-mono-tabular text-[#FFD600] mt-2">
+              <h3 className="text-sm font-semibold text-[#121212] dark:text-white truncate">{pl.title}</h3>
+              <p className="text-xs text-[#575757] dark:text-[#A1A1A1] line-clamp-2 mt-0.5">
+                {pl.description}
+              </p>
+              <p className="text-[11px] font-mono-tabular text-[#8A6500] dark:text-[#FFD600] mt-2">
                 {pl.trackIds.length} faixas
               </p>
             </button>
@@ -154,12 +158,14 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
       )}
 
       {activeTab === 'downloads' && (
-        <div className="bg-[#191919] border border-white/10 rounded-2xl p-2 sm:p-4">
+        <div className="bg-white dark:bg-[#191919] border border-black/10 dark:border-white/10 rounded-2xl p-2 sm:p-4 shadow-xs dark:shadow-none">
           {downloadedTracks.length === 0 ? (
             <div className="py-12 text-center space-y-2">
-              <ArrowDownToLine className="w-10 h-10 text-[#A1A1A1] mx-auto" />
-              <p className="text-sm font-semibold text-white">Sem downloads registados</p>
-              <p className="text-xs text-[#A1A1A1]">
+              <ArrowDownToLine className="w-10 h-10 text-[#575757] dark:text-[#A1A1A1] mx-auto" />
+              <p className="text-sm font-semibold text-[#121212] dark:text-white">
+                Sem downloads registados
+              </p>
+              <p className="text-xs text-[#575757] dark:text-[#A1A1A1]">
                 As faixas descarregadas na plataforma ficarão listadas aqui.
               </p>
             </div>

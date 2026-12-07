@@ -89,7 +89,7 @@ export const PlayerBottomBar: React.FC<PlayerBottomBarProps> = ({
   return (
     <div
       id="player-bottom-bar"
-      className="fixed bottom-14 md:bottom-0 left-0 right-0 z-30 bg-[#191919]/95 backdrop-blur-md border-t border-white/10 h-16 md:h-20 px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-3 select-none"
+      className="fixed bottom-14 md:bottom-0 left-0 right-0 z-30 bg-white/95 dark:bg-[#191919]/95 backdrop-blur-md border-t border-black/10 dark:border-white/10 h-16 md:h-20 px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-3 select-none shadow-lg dark:shadow-none transition-colors"
     >
       {/* Mobile Progress Line */}
       <div
@@ -98,9 +98,9 @@ export const PlayerBottomBar: React.FC<PlayerBottomBarProps> = ({
           const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
           onSeek(pct * safeDuration);
         }}
-        className="md:hidden absolute top-0 left-0 right-0 h-1 bg-white/10 cursor-pointer"
+        className="md:hidden absolute top-0 left-0 right-0 h-1 bg-black/10 dark:bg-white/10 cursor-pointer"
       >
-        <div className="h-full bg-[#FFD600]" style={{ width: `${progressPercent}%` }} />
+        <div className="h-full bg-[#C79A00] dark:bg-[#FFD600]" style={{ width: `${progressPercent}%` }} />
       </div>
 
       {/* Left: Cover + Track & Artist */}
@@ -108,7 +108,7 @@ export const PlayerBottomBar: React.FC<PlayerBottomBarProps> = ({
         <button
           type="button"
           onClick={() => onOpenTrackDetail && onOpenTrackDetail(currentTrack)}
-          className="w-11 h-11 md:w-12 md:h-12 rounded-xl overflow-hidden shrink-0 bg-[#202020]"
+          className="w-11 h-11 md:w-12 md:h-12 rounded-xl overflow-hidden shrink-0 bg-[#EFEFEA] dark:bg-[#202020]"
           aria-label={`Ver página de ${currentTrack.title}`}
         >
           <CoverArt src={currentTrack.coverUrl} alt={currentTrack.title} rounded="rounded-xl" />
@@ -118,11 +118,11 @@ export const PlayerBottomBar: React.FC<PlayerBottomBarProps> = ({
           <button
             type="button"
             onClick={() => onOpenTrackDetail && onOpenTrackDetail(currentTrack)}
-            className="text-xs sm:text-sm font-semibold text-white truncate hover:text-[#FFD600] block text-left w-full transition-colors"
+            className="text-xs sm:text-sm font-semibold text-[#121212] dark:text-white truncate hover:text-[#8A6500] dark:hover:text-[#FFD600] block text-left w-full transition-colors"
           >
             {currentTrack.title}
           </button>
-          <p className="text-[11px] text-[#A1A1A1] truncate">{currentTrack.artist}</p>
+          <p className="text-[11px] text-[#575757] dark:text-[#A1A1A1] truncate">{currentTrack.artist}</p>
         </div>
 
         <button
@@ -130,10 +130,12 @@ export const PlayerBottomBar: React.FC<PlayerBottomBarProps> = ({
           onClick={() => onToggleLike(currentTrack.id)}
           aria-label={isLiked ? 'Remover favorito' : 'Guardar nos favoritos'}
           className={`hidden sm:flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg transition-colors ${
-            isLiked ? 'text-[#FFD600]' : 'text-[#A1A1A1] hover:text-white'
+            isLiked
+              ? 'text-[#8A6500] dark:text-[#FFD600]'
+              : 'text-[#575757] dark:text-[#A1A1A1] hover:text-[#121212] dark:hover:text-white'
           }`}
         >
-          <Heart className={`w-4 h-4 ${isLiked ? 'fill-[#FFD600]' : ''}`} />
+          <Heart className={`w-4 h-4 ${isLiked ? 'fill-[#C79A00] dark:fill-[#FFD600]' : ''}`} />
         </button>
       </div>
 
@@ -147,7 +149,9 @@ export const PlayerBottomBar: React.FC<PlayerBottomBarProps> = ({
             aria-label="Reprodução aleatória"
             aria-pressed={isShuffle}
             className={`p-1.5 rounded-lg transition-colors ${
-              isShuffle ? 'text-[#FFD600]' : 'text-[#A1A1A1] hover:text-white'
+              isShuffle
+                ? 'text-[#8A6500] dark:text-[#FFD600]'
+                : 'text-[#575757] dark:text-[#A1A1A1] hover:text-[#121212] dark:hover:text-white'
             }`}
           >
             <Shuffle className="w-4 h-4" />
@@ -157,7 +161,7 @@ export const PlayerBottomBar: React.FC<PlayerBottomBarProps> = ({
             type="button"
             onClick={onPrev}
             aria-label="Música anterior"
-            className="p-1.5 text-[#A1A1A1] hover:text-white transition-colors"
+            className="p-1.5 text-[#575757] dark:text-[#A1A1A1] hover:text-[#121212] dark:hover:text-white transition-colors"
           >
             <SkipBack className="w-4 h-4 fill-current" />
           </button>
@@ -166,7 +170,7 @@ export const PlayerBottomBar: React.FC<PlayerBottomBarProps> = ({
             type="button"
             onClick={onPlayPause}
             aria-label={isPlaying ? 'Pausar' : 'Reproduzir'}
-            className="w-9 h-9 rounded-full bg-[#FFD600] text-[#101010] flex items-center justify-center hover:scale-105 active:scale-95 transition-transform"
+            className="w-9 h-9 rounded-full bg-[#FFD600] text-[#101010] flex items-center justify-center hover:scale-105 active:scale-95 transition-transform shadow-sm"
           >
             {isPlaying ? (
               <Pause className="w-4 h-4 fill-[#101010]" />
@@ -179,7 +183,7 @@ export const PlayerBottomBar: React.FC<PlayerBottomBarProps> = ({
             type="button"
             onClick={onNext}
             aria-label="Música seguinte"
-            className="p-1.5 text-[#A1A1A1] hover:text-white transition-colors"
+            className="p-1.5 text-[#575757] dark:text-[#A1A1A1] hover:text-[#121212] dark:hover:text-white transition-colors"
           >
             <SkipForward className="w-4 h-4 fill-current" />
           </button>
@@ -191,14 +195,16 @@ export const PlayerBottomBar: React.FC<PlayerBottomBarProps> = ({
             aria-label="Repetir música"
             aria-pressed={isRepeatOne}
             className={`p-1.5 rounded-lg transition-colors ${
-              isRepeatOne ? 'text-[#FFD600]' : 'text-[#A1A1A1] hover:text-white'
+              isRepeatOne
+                ? 'text-[#8A6500] dark:text-[#FFD600]'
+                : 'text-[#575757] dark:text-[#A1A1A1] hover:text-[#121212] dark:hover:text-white'
             }`}
           >
             {isRepeatOne ? <Repeat1 className="w-4 h-4" /> : <Repeat className="w-4 h-4" />}
           </button>
         </div>
 
-        <div className="w-full flex items-center gap-2.5 text-[11px] font-mono-tabular text-[#A1A1A1]">
+        <div className="w-full flex items-center gap-2.5 text-[11px] font-mono-tabular text-[#575757] dark:text-[#A1A1A1]">
           <span className="w-9 text-right">{formatSeconds(currentTime)}</span>
           <div
             onMouseEnter={() => setIsHoveringProgress(true)}
@@ -210,9 +216,13 @@ export const PlayerBottomBar: React.FC<PlayerBottomBarProps> = ({
             }}
             className="relative flex-1 h-3 flex items-center cursor-pointer"
           >
-            <div className="w-full h-1 bg-white/15 rounded-full overflow-hidden">
+            <div className="w-full h-1 bg-black/15 dark:bg-white/15 rounded-full overflow-hidden">
               <div
-                className={`h-full transition-colors ${isHoveringProgress ? 'bg-[#FFD600]' : 'bg-white'}`}
+                className={`h-full transition-colors ${
+                  isHoveringProgress
+                    ? 'bg-[#C79A00] dark:bg-[#FFD600]'
+                    : 'bg-[#121212] dark:bg-white'
+                }`}
                 style={{ width: `${progressPercent}%` }}
               />
             </div>
@@ -231,7 +241,7 @@ export const PlayerBottomBar: React.FC<PlayerBottomBarProps> = ({
             aria-label="Reprodução aleatória"
             aria-pressed={isShuffle}
             className={`min-h-[40px] min-w-[32px] flex items-center justify-center ${
-              isShuffle ? 'text-[#FFD600]' : 'text-[#A1A1A1]'
+              isShuffle ? 'text-[#8A6500] dark:text-[#FFD600]' : 'text-[#575757] dark:text-[#A1A1A1]'
             }`}
           >
             <Shuffle className="w-3.5 h-3.5" />
@@ -241,7 +251,7 @@ export const PlayerBottomBar: React.FC<PlayerBottomBarProps> = ({
             type="button"
             onClick={onPrev}
             aria-label="Música anterior"
-            className="min-h-[40px] min-w-[32px] flex items-center justify-center text-[#A1A1A1] hover:text-white"
+            className="min-h-[40px] min-w-[32px] flex items-center justify-center text-[#575757] dark:text-[#A1A1A1] hover:text-[#121212] dark:hover:text-white"
           >
             <SkipBack className="w-4 h-4 fill-current" />
           </button>
@@ -250,7 +260,7 @@ export const PlayerBottomBar: React.FC<PlayerBottomBarProps> = ({
             type="button"
             onClick={onPlayPause}
             aria-label={isPlaying ? 'Pausar' : 'Reproduzir'}
-            className="w-10 h-10 rounded-full bg-[#FFD600] text-[#101010] flex items-center justify-center active:scale-95 transition-transform"
+            className="w-10 h-10 rounded-full bg-[#FFD600] text-[#101010] flex items-center justify-center active:scale-95 transition-transform shadow-sm"
           >
             {isPlaying ? (
               <Pause className="w-4 h-4 fill-[#101010]" />
@@ -263,7 +273,7 @@ export const PlayerBottomBar: React.FC<PlayerBottomBarProps> = ({
             type="button"
             onClick={onNext}
             aria-label="Música seguinte"
-            className="min-h-[40px] min-w-[32px] flex items-center justify-center text-[#A1A1A1] hover:text-white"
+            className="min-h-[40px] min-w-[32px] flex items-center justify-center text-[#575757] dark:text-[#A1A1A1] hover:text-[#121212] dark:hover:text-white"
           >
             <SkipForward className="w-4 h-4 fill-current" />
           </button>
@@ -274,7 +284,7 @@ export const PlayerBottomBar: React.FC<PlayerBottomBarProps> = ({
             aria-label="Repetir música"
             aria-pressed={isRepeatOne}
             className={`min-h-[40px] min-w-[32px] flex items-center justify-center ${
-              isRepeatOne ? 'text-[#FFD600]' : 'text-[#A1A1A1]'
+              isRepeatOne ? 'text-[#8A6500] dark:text-[#FFD600]' : 'text-[#575757] dark:text-[#A1A1A1]'
             }`}
           >
             {isRepeatOne ? <Repeat1 className="w-3.5 h-3.5" /> : <Repeat className="w-3.5 h-3.5" />}
@@ -286,7 +296,9 @@ export const PlayerBottomBar: React.FC<PlayerBottomBarProps> = ({
           onClick={onToggleLyrics}
           aria-label="Letra"
           className={`hidden sm:flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg transition-colors ${
-            isLyricsOpen ? 'text-[#FFD600]' : 'text-[#A1A1A1] hover:text-white'
+            isLyricsOpen
+              ? 'text-[#8A6500] dark:text-[#FFD600]'
+              : 'text-[#575757] dark:text-[#A1A1A1] hover:text-[#121212] dark:hover:text-white'
           }`}
         >
           <Mic2 className="w-4 h-4" />
@@ -297,7 +309,9 @@ export const PlayerBottomBar: React.FC<PlayerBottomBarProps> = ({
           onClick={onToggleQueue}
           aria-label="Fila de reprodução"
           className={`min-h-[40px] min-w-[34px] flex items-center justify-center rounded-lg transition-colors ${
-            isQueueOpen ? 'text-[#FFD600]' : 'text-[#A1A1A1] hover:text-white'
+            isQueueOpen
+              ? 'text-[#8A6500] dark:text-[#FFD600]'
+              : 'text-[#575757] dark:text-[#A1A1A1] hover:text-[#121212] dark:hover:text-white'
           }`}
         >
           <ListMusic className="w-4 h-4" />
@@ -309,7 +323,7 @@ export const PlayerBottomBar: React.FC<PlayerBottomBarProps> = ({
             type="button"
             onClick={onToggleMute}
             aria-label={isMuted ? 'Activar som' : 'Silenciar'}
-            className="p-1.5 text-[#A1A1A1] hover:text-white transition-colors"
+            className="p-1.5 text-[#575757] dark:text-[#A1A1A1] hover:text-[#121212] dark:hover:text-white transition-colors"
           >
             {isMuted || volume === 0 ? (
               <VolumeX className="w-4 h-4" />
@@ -327,14 +341,14 @@ export const PlayerBottomBar: React.FC<PlayerBottomBarProps> = ({
             value={isMuted ? 0 : volume}
             onChange={(e) => onVolumeChange(parseFloat(e.target.value))}
             aria-label="Volume"
-            className="w-20 h-1 bg-white/15 rounded-lg appearance-none cursor-pointer"
+            className="w-20 h-1 bg-black/15 dark:bg-white/15 rounded-lg appearance-none cursor-pointer"
           />
         </div>
 
         <button
           type="button"
           onClick={() => onOpenDownloadModal(currentTrack)}
-          className="h-9 px-3 rounded-xl bg-[#FFD600] text-[#101010] text-xs font-semibold flex items-center gap-1.5 hover:brightness-105 active:scale-95 transition-all whitespace-nowrap"
+          className="h-9 px-3 rounded-xl bg-[#FFD600] text-[#101010] text-xs font-semibold flex items-center gap-1.5 hover:brightness-95 dark:hover:brightness-105 active:scale-95 transition-all whitespace-nowrap"
           aria-label="Download"
         >
           <ArrowDownToLine className="w-3.5 h-3.5" />

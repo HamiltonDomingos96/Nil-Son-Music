@@ -1,91 +1,18 @@
-import React, { useState } from 'react';
-import { X, User, Lock, Phone, Music, AlertCircle } from 'lucide-react';
-import { UserSession } from '../types';
-import { syncUserToFirebase } from '../services/firebase';
+import React from 'react';
+import { X, Headphones, Mic2 } from 'lucide-react';
 
 interface AuthModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onAuthSuccess: (session: UserSession, isNewRegistration?: boolean) => void;
-  initialMode?: 'login' | 'register';
+  onSelectFlow: (mode: 'choose-role' | 'login' | 'register-listener' | 'register-artist') => void;
 }
-
-const GENRES = ['Afro House', 'Rap', 'Trap', 'Kuduro', 'Amapiano', 'Kizomba', 'Semba', 'R&B', 'Gospel', 'Outros'];
 
 export const AuthModal: React.FC<AuthModalProps> = ({
   isOpen,
   onClose,
-  onAuthSuccess,
-  initialMode = 'register',
+  onSelectFlow,
 }) => {
-  const [mode, setMode] = useState<'login' | 'register'>(initialMode);
-  const [name, setName] = useState('');
-  const [whatsapp, setWhatsapp] = useState('');
-  const [genre, setGenre] = useState(GENRES[0]);
-  const [password, setPassword] = useState('');
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-
   if (!isOpen) return null;
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setErrorMsg(null);
-
-    const trimmedName = name.trim();
-    if (!trimmedName) {
-      setErrorMsg('Informe o seu nome ou nome artístico.');
-      return;
-    }
-    if (password.trim().length < 4) {
-      setErrorMsg('A palavra-passe deve ter pelo menos 4 caracteres.');
-      return;
-    }
-
-    if (mode === 'register') {
-      const session: UserSession = {
-        id: `usr_${Date.now().toString(36)}`,
-        name: trimmedName,
-        role: 'artist',
-        genre,
-        whatsapp: whatsapp.trim() || undefined,
-        registeredAt: new Date().toISOString(),
-      };
-      try {
-        const listRaw = localStorage.getItem('nilson_accounts');
-        const list: any[] = listRaw ? JSON.parse(listRaw) : [];
-        list.push({ ...session, password: password.trim() });
-        localStorage.setItem('nilson_accounts', JSON.stringify(list));
-        localStorage.setItem('user_session', JSON.stringify(session));
-      } catch {}
-      syncUserToFirebase(session).catch(() => {});
-      onAuthSuccess(session, true);
-      onClose();
-      return;
-    }
-
-    try {
-      const listRaw = localStorage.getItem('nilson_accounts');
-      const list: any[] = listRaw ? JSON.parse(listRaw) : [];
-      const found = list.find(
-        (u) => u.name?.toLowerCase() === trimmedName.toLowerCase() || u.whatsapp === trimmedName
-      );
-      if (found && found.password !== password.trim()) {
-        setErrorMsg('Palavra-passe incorreta.');
-        return;
-      }
-      const session: UserSession = found || {
-        id: `usr_${Date.now().toString(36)}`,
-        name: trimmedName,
-        role: 'artist',
-        registeredAt: new Date().toISOString(),
-      };
-      localStorage.setItem('user_session', JSON.stringify(session));
-      onAuthSuccess(session, false);
-      onClose();
-    } catch {
-      setErrorMsg('Não foi possível iniciar sessão.');
-    }
-  };
 
   return (
     <div
@@ -93,134 +20,74 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md bg-[#191919] border border-white/10 rounded-2xl overflow-hidden shadow-2xl"
+        className="w-full max-w-lg bg-white dark:bg-[#191919] border border-black/10 dark:border-white/10 rounded-3xl overflow-hidden shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="p-5 border-b border-white/10 flex items-center justify-between">
+        <div className="p-5 border-b border-black/10 dark:border-white/10 flex items-center justify-between">
           <div>
-            <h2 className="text-lg font-bold text-white">NIL-SON MUSIC · Conta</h2>
-            <p className="text-xs text-[#A1A1A1]">Cadastro simples para artistas e criadores</p>
+            <h2 className="font-display text-lg font-bold text-[#121212] dark:text-white">NIL-SON MUSIC · Criar Conta</h2>
+            <p className="text-xs text-[#575757] dark:text-[#A1A1A1]">Seleccione o perfil que melhor corresponde a si</p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Fechar"
-            className="p-2 rounded-xl text-[#A1A1A1] hover:text-white hover:bg-[#202020]"
+            className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[#575757] hover:text-[#121212] hover:bg-[#EFEFEA] dark:text-[#A1A1A1] dark:hover:text-white dark:hover:bg-[#202020]"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <div className="px-5 pt-4">
-          <div className="grid grid-cols-2 gap-1 p-1 bg-[#101010] rounded-xl">
-            <button
-              type="button"
-              onClick={() => {
-                setMode('register');
-                setErrorMsg(null);
-              }}
-              className={`h-9 rounded-lg text-xs font-semibold transition-colors ${
-                mode === 'register' ? 'bg-[#FFD600] text-[#101010]' : 'text-[#A1A1A1] hover:text-white'
-              }`}
-            >
-              Criar Conta
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMode('login');
-                setErrorMsg(null);
-              }}
-              className={`h-9 rounded-lg text-xs font-semibold transition-colors ${
-                mode === 'login' ? 'bg-[#FFD600] text-[#101010]' : 'text-[#A1A1A1] hover:text-white'
-              }`}
-            >
-              Entrar
-            </button>
-          </div>
-        </div>
-
-        <form onSubmit={handleSubmit} className="p-5 space-y-4">
-          {errorMsg && (
-            <div className="p-3 rounded-xl bg-red-950/50 border border-red-800/60 flex items-center gap-2 text-xs text-red-200">
-              <AlertCircle className="w-4 h-4 shrink-0 text-red-400" />
-              <span>{errorMsg}</span>
+        <div className="p-5 space-y-4">
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              onSelectFlow('register-listener');
+            }}
+            className="w-full p-4 rounded-2xl bg-[#F5F5F2] hover:bg-[#EFEFEA] dark:bg-[#202020] dark:hover:bg-[#262626] border border-black/10 dark:border-white/10 text-left flex items-start gap-3.5 transition-colors"
+          >
+            <div className="w-11 h-11 rounded-xl bg-white dark:bg-[#101010] text-[#8A6500] dark:text-[#FFD600] border border-black/10 dark:border-transparent flex items-center justify-center shrink-0">
+              <Headphones className="w-5 h-5" />
             </div>
-          )}
-
-          <div>
-            <label className="block text-xs font-semibold text-white mb-1.5">Nome Artístico</label>
-            <div className="relative">
-              <User className="w-4 h-4 text-[#A1A1A1] absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                required
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Ex: Nilo Vibe"
-                className="w-full h-11 bg-[#101010] border border-white/10 focus:border-[#FFD600] rounded-xl pl-10 pr-4 text-sm text-white outline-none"
-              />
+            <div>
+              <p className="text-sm font-bold text-[#121212] dark:text-white">SOU OUVINTE</p>
+              <p className="text-xs text-[#575757] dark:text-[#A1A1A1] mt-0.5">
+                Descobrir músicas, seguir artistas e guardar favoritos e playlists.
+              </p>
             </div>
-          </div>
-
-          {mode === 'register' && (
-            <>
-              <div>
-                <label className="block text-xs font-semibold text-white mb-1.5">WhatsApp (Opcional)</label>
-                <div className="relative">
-                  <Phone className="w-4 h-4 text-[#A1A1A1] absolute left-3.5 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="tel"
-                    value={whatsapp}
-                    onChange={(e) => setWhatsapp(e.target.value)}
-                    placeholder="+244 9XX XXX XXX"
-                    className="w-full h-11 bg-[#101010] border border-white/10 focus:border-[#FFD600] rounded-xl pl-10 pr-4 text-sm text-white outline-none"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-white mb-1.5">Género Musical</label>
-                <div className="relative">
-                  <Music className="w-4 h-4 text-[#A1A1A1] absolute left-3.5 top-1/2 -translate-y-1/2" />
-                  <select
-                    value={genre}
-                    onChange={(e) => setGenre(e.target.value)}
-                    className="w-full h-11 bg-[#101010] border border-white/10 focus:border-[#FFD600] rounded-xl pl-10 pr-4 text-sm text-white outline-none"
-                  >
-                    {GENRES.map((g) => (
-                      <option key={g} value={g} className="bg-[#191919]">
-                        {g}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-            </>
-          )}
-
-          <div>
-            <label className="block text-xs font-semibold text-white mb-1.5">Palavra-passe</label>
-            <div className="relative">
-              <Lock className="w-4 h-4 text-[#A1A1A1] absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Mínimo 4 caracteres"
-                className="w-full h-11 bg-[#101010] border border-white/10 focus:border-[#FFD600] rounded-xl pl-10 pr-4 text-sm text-white outline-none"
-              />
-            </div>
-          </div>
+          </button>
 
           <button
-            type="submit"
-            className="w-full h-11 rounded-xl bg-[#FFD600] hover:brightness-105 text-[#101010] font-semibold text-sm transition-all"
+            type="button"
+            onClick={() => {
+              onClose();
+              onSelectFlow('register-artist');
+            }}
+            className="w-full p-4 rounded-2xl bg-[#F5F5F2] hover:bg-[#EFEFEA] dark:bg-[#202020] dark:hover:bg-[#262626] border border-[#C79A00]/60 dark:border-[#FFD600]/40 text-left flex items-start gap-3.5 transition-colors"
           >
-            {mode === 'register' ? 'Criar Conta Simples' : 'Entrar'}
+            <div className="w-11 h-11 rounded-xl bg-[#FFD600] text-[#101010] flex items-center justify-center shrink-0">
+              <Mic2 className="w-5 h-5" />
+            </div>
+            <div>
+              <p className="text-sm font-bold text-[#121212] dark:text-white">SOU ARTISTA</p>
+              <p className="text-xs text-[#575757] dark:text-[#A1A1A1] mt-0.5">
+                Perfil profissional em 6 etapas, booking, shows e propostas de feats.
+              </p>
+            </div>
           </button>
-        </form>
+
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              onSelectFlow('login');
+            }}
+            className="w-full h-11 rounded-xl bg-[#EFEFEA] hover:bg-[#E4E4DE] dark:bg-[#101010] dark:hover:bg-[#202020] border border-black/10 dark:border-white/10 text-xs font-semibold text-[#121212] dark:text-white hover:border-[#C79A00] dark:hover:border-[#FFD600] transition-colors"
+          >
+            Já tenho conta · Iniciar Sessão
+          </button>
+        </div>
       </div>
     </div>
   );

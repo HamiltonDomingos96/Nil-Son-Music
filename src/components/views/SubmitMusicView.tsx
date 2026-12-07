@@ -159,12 +159,14 @@ export const SubmitMusicView: React.FC<SubmitMusicViewProps> = ({
   if (submittedDone) {
     return (
       <div className="max-w-2xl mx-auto py-8">
-        <div className="bg-[#191919] border border-white/10 rounded-3xl p-8 text-center space-y-4">
+        <div className="bg-white dark:bg-[#191919] border border-black/10 dark:border-white/10 rounded-3xl p-8 text-center space-y-4 shadow-xs dark:shadow-none">
           <div className="w-14 h-14 rounded-2xl bg-[#FFD600] text-[#101010] flex items-center justify-center mx-auto">
             <CheckCircle2 className="w-7 h-7" />
           </div>
-          <h1 className="font-display text-2xl font-bold text-white">Submissão Recebida</h1>
-          <p className="text-sm text-[#A1A1A1] leading-relaxed max-w-lg mx-auto">
+          <h1 className="font-display text-2xl font-bold text-[#121212] dark:text-white">
+            Submissão Recebida
+          </h1>
+          <p className="text-sm text-[#575757] dark:text-[#A1A1A1] leading-relaxed max-w-lg mx-auto">
             A tua faixa foi encaminhada para o Painel Administrativo da NIL-SON MUSIC. Antes da publicação pública, o áudio receberá automaticamente as duas inserções da Assinatura Sonora Oficial da plataforma.
           </p>
           <div className="pt-2 flex flex-wrap justify-center gap-3">
@@ -191,17 +193,17 @@ export const SubmitMusicView: React.FC<SubmitMusicViewProps> = ({
   return (
     <div className="max-w-3xl mx-auto space-y-6 pb-8">
       <div className="space-y-2">
-        <p className="text-xs font-semibold text-[#FFD600]">Divulgação Oficial</p>
-        <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-white">
+        <p className="text-xs font-semibold text-[#8A6500] dark:text-[#FFD600]">Divulgação Oficial</p>
+        <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#121212] dark:text-white">
           Enviar Música
         </h1>
-        <p className="text-xs sm:text-sm text-[#A1A1A1]">
+        <p className="text-xs sm:text-sm text-[#575757] dark:text-[#A1A1A1]">
           Submete o teu lançamento para avaliação editorial, aplicação da Assinatura Sonora NIL-SON MUSIC e publicação na plataforma.
         </p>
       </div>
 
-      <div className="p-4 rounded-2xl bg-[#191919] border border-white/10 flex items-start gap-3 text-xs text-[#A1A1A1]">
-        <ShieldCheck className="w-5 h-5 text-[#FFD600] shrink-0 mt-0.5" />
+      <div className="p-4 rounded-2xl bg-white dark:bg-[#191919] border border-black/10 dark:border-white/10 flex items-start gap-3 text-xs text-[#575757] dark:text-[#A1A1A1] shadow-xs dark:shadow-none">
+        <ShieldCheck className="w-5 h-5 text-[#8A6500] dark:text-[#FFD600] shrink-0 mt-0.5" />
         <p>
           Todas as músicas aprovadas passam por análise automática da forma de onda e recebem duas inserções oficiais da assinatura sonora Nil-Son Music antes da disponibilização pública para download.
         </p>
@@ -209,18 +211,18 @@ export const SubmitMusicView: React.FC<SubmitMusicViewProps> = ({
 
       <form
         onSubmit={handleSubmit}
-        className="bg-[#191919] border border-white/10 rounded-3xl p-5 sm:p-8 space-y-5"
+        className="bg-white dark:bg-[#191919] border border-black/10 dark:border-white/10 rounded-3xl p-5 sm:p-8 space-y-5 shadow-xs dark:shadow-none"
       >
         {errorMsg && (
-          <div className="p-3.5 rounded-xl bg-red-950/50 border border-red-800/60 flex items-center gap-2 text-xs text-red-200">
-            <AlertCircle className="w-4 h-4 shrink-0 text-red-400" />
+          <div className="p-3.5 rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800/60 flex items-center gap-2 text-xs text-red-800 dark:text-red-200">
+            <AlertCircle className="w-4 h-4 shrink-0 text-red-600 dark:text-red-400" />
             <span>{errorMsg}</span>
           </div>
         )}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-semibold text-white mb-1.5">
+            <label className="block text-xs font-semibold text-[#121212] dark:text-white mb-1.5">
               Nome Artístico *
             </label>
             <input
@@ -229,12 +231,12 @@ export const SubmitMusicView: React.FC<SubmitMusicViewProps> = ({
               value={artistName}
               onChange={(e) => setArtistName(e.target.value)}
               placeholder="Ex: Nilo Vibe"
-              className="w-full h-11 bg-[#101010] border border-white/10 focus:border-[#FFD600] rounded-xl px-3.5 text-sm text-white outline-none"
+              className="w-full h-11 bg-[#F5F5F2] dark:bg-[#101010] border border-black/10 dark:border-white/10 focus:border-[#C79A00] dark:focus:border-[#FFD600] rounded-xl px-3.5 text-sm text-[#121212] dark:text-white placeholder-[#575757] dark:placeholder-[#A1A1A1] outline-none"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-white mb-1.5">
+            <label className="block text-xs font-semibold text-[#121212] dark:text-white mb-1.5">
               Título da Música *
             </label>
             <input
@@ -243,19 +245,21 @@ export const SubmitMusicView: React.FC<SubmitMusicViewProps> = ({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Ex: No Meu Caminho"
-              className="w-full h-11 bg-[#101010] border border-white/10 focus:border-[#FFD600] rounded-xl px-3.5 text-sm text-white outline-none"
+              className="w-full h-11 bg-[#F5F5F2] dark:bg-[#101010] border border-black/10 dark:border-white/10 focus:border-[#C79A00] dark:focus:border-[#FFD600] rounded-xl px-3.5 text-sm text-[#121212] dark:text-white placeholder-[#575757] dark:placeholder-[#A1A1A1] outline-none"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-white mb-1.5">Género Musical *</label>
+            <label className="block text-xs font-semibold text-[#121212] dark:text-white mb-1.5">
+              Género Musical *
+            </label>
             <select
               value={genre}
               onChange={(e) => setGenre(e.target.value)}
-              className="w-full h-11 bg-[#101010] border border-white/10 focus:border-[#FFD600] rounded-xl px-3.5 text-sm text-white outline-none"
+              className="w-full h-11 bg-[#F5F5F2] dark:bg-[#101010] border border-black/10 dark:border-white/10 focus:border-[#C79A00] dark:focus:border-[#FFD600] rounded-xl px-3.5 text-sm text-[#121212] dark:text-white outline-none"
             >
               {GENRES.map((g) => (
-                <option key={g} value={g} className="bg-[#191919]">
+                <option key={g} value={g} className="bg-white text-[#121212] dark:bg-[#191919] dark:text-white">
                   {g}
                 </option>
               ))}
@@ -263,42 +267,48 @@ export const SubmitMusicView: React.FC<SubmitMusicViewProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-white mb-1.5">Produtor</label>
+            <label className="block text-xs font-semibold text-[#121212] dark:text-white mb-1.5">
+              Produtor
+            </label>
             <input
               type="text"
               value={producer}
               onChange={(e) => setProducer(e.target.value)}
               placeholder="Nome do produtor / beatmaker"
-              className="w-full h-11 bg-[#101010] border border-white/10 focus:border-[#FFD600] rounded-xl px-3.5 text-sm text-white outline-none"
+              className="w-full h-11 bg-[#F5F5F2] dark:bg-[#101010] border border-black/10 dark:border-white/10 focus:border-[#C79A00] dark:focus:border-[#FFD600] rounded-xl px-3.5 text-sm text-[#121212] dark:text-white placeholder-[#575757] dark:placeholder-[#A1A1A1] outline-none"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-white mb-1.5">WhatsApp *</label>
+            <label className="block text-xs font-semibold text-[#121212] dark:text-white mb-1.5">
+              WhatsApp *
+            </label>
             <input
               type="tel"
               required
               value={whatsapp}
               onChange={(e) => setWhatsapp(e.target.value)}
               placeholder="+244 9XX XXX XXX"
-              className="w-full h-11 bg-[#101010] border border-white/10 focus:border-[#FFD600] rounded-xl px-3.5 text-sm text-white outline-none"
+              className="w-full h-11 bg-[#F5F5F2] dark:bg-[#101010] border border-black/10 dark:border-white/10 focus:border-[#C79A00] dark:focus:border-[#FFD600] rounded-xl px-3.5 text-sm text-[#121212] dark:text-white placeholder-[#575757] dark:placeholder-[#A1A1A1] outline-none"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-white mb-1.5">E-mail</label>
+            <label className="block text-xs font-semibold text-[#121212] dark:text-white mb-1.5">
+              E-mail
+            </label>
             <input
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="artista@email.com"
-              className="w-full h-11 bg-[#101010] border border-white/10 focus:border-[#FFD600] rounded-xl px-3.5 text-sm text-white outline-none"
+              className="w-full h-11 bg-[#F5F5F2] dark:bg-[#101010] border border-black/10 dark:border-white/10 focus:border-[#C79A00] dark:focus:border-[#FFD600] rounded-xl px-3.5 text-sm text-[#121212] dark:text-white placeholder-[#575757] dark:placeholder-[#A1A1A1] outline-none"
             />
           </div>
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-white mb-1.5">
+          <label className="block text-xs font-semibold text-[#121212] dark:text-white mb-1.5">
             Redes Sociais (Instagram / YouTube / Spotify)
           </label>
           <input
@@ -306,28 +316,30 @@ export const SubmitMusicView: React.FC<SubmitMusicViewProps> = ({
             value={socialLink}
             onChange={(e) => setSocialLink(e.target.value)}
             placeholder="https://instagram.com/..."
-            className="w-full h-11 bg-[#101010] border border-white/10 focus:border-[#FFD600] rounded-xl px-3.5 text-sm text-white outline-none"
+            className="w-full h-11 bg-[#F5F5F2] dark:bg-[#101010] border border-black/10 dark:border-white/10 focus:border-[#C79A00] dark:focus:border-[#FFD600] rounded-xl px-3.5 text-sm text-[#121212] dark:text-white placeholder-[#575757] dark:placeholder-[#A1A1A1] outline-none"
           />
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-white mb-1.5">Descrição</label>
+          <label className="block text-xs font-semibold text-[#121212] dark:text-white mb-1.5">
+            Descrição
+          </label>
           <textarea
             rows={3}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Conte um pouco sobre o lançamento, inspirações ou créditos..."
-            className="w-full bg-[#101010] border border-white/10 focus:border-[#FFD600] rounded-xl p-3.5 text-sm text-white outline-none resize-none"
+            className="w-full bg-[#F5F5F2] dark:bg-[#101010] border border-black/10 dark:border-white/10 focus:border-[#C79A00] dark:focus:border-[#FFD600] rounded-xl p-3.5 text-sm text-[#121212] dark:text-white placeholder-[#575757] dark:placeholder-[#A1A1A1] outline-none resize-none"
           />
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <label className="block p-4 rounded-2xl bg-[#101010] border border-dashed border-white/20 hover:border-[#FFD600] cursor-pointer transition-colors">
+          <label className="block p-4 rounded-2xl bg-[#F5F5F2] dark:bg-[#101010] border border-dashed border-black/20 dark:border-white/20 hover:border-[#C79A00] dark:hover:border-[#FFD600] cursor-pointer transition-colors">
             <div className="flex items-center gap-3">
-              <ImageIcon className="w-5 h-5 text-[#FFD600] shrink-0" />
+              <ImageIcon className="w-5 h-5 text-[#8A6500] dark:text-[#FFD600] shrink-0" />
               <div className="min-w-0">
-                <p className="text-xs font-semibold text-white">Upload Capa (JPG/PNG)</p>
-                <p className="text-[11px] text-[#A1A1A1] truncate">
+                <p className="text-xs font-semibold text-[#121212] dark:text-white">Upload Capa (JPG/PNG)</p>
+                <p className="text-[11px] text-[#575757] dark:text-[#A1A1A1] truncate">
                   {coverFile ? coverFile.name : 'Seleccionar imagem da capa'}
                 </p>
               </div>
@@ -340,12 +352,14 @@ export const SubmitMusicView: React.FC<SubmitMusicViewProps> = ({
             />
           </label>
 
-          <label className="block p-4 rounded-2xl bg-[#101010] border border-dashed border-white/20 hover:border-[#FFD600] cursor-pointer transition-colors">
+          <label className="block p-4 rounded-2xl bg-[#F5F5F2] dark:bg-[#101010] border border-dashed border-black/20 dark:border-white/20 hover:border-[#C79A00] dark:hover:border-[#FFD600] cursor-pointer transition-colors">
             <div className="flex items-center gap-3">
-              <Music className="w-5 h-5 text-[#FFD600] shrink-0" />
+              <Music className="w-5 h-5 text-[#8A6500] dark:text-[#FFD600] shrink-0" />
               <div className="min-w-0">
-                <p className="text-xs font-semibold text-white">Upload Áudio (MP3/WAV/M4A) *</p>
-                <p className="text-[11px] text-[#A1A1A1] truncate">
+                <p className="text-xs font-semibold text-[#121212] dark:text-white">
+                  Upload Áudio (MP3/WAV/M4A) *
+                </p>
+                <p className="text-[11px] text-[#575757] dark:text-[#A1A1A1] truncate">
                   {audioFile ? audioFile.name : 'Seleccionar ficheiro de áudio'}
                 </p>
               </div>
@@ -359,7 +373,7 @@ export const SubmitMusicView: React.FC<SubmitMusicViewProps> = ({
           </label>
         </div>
 
-        <label className="flex items-start gap-3 text-xs text-[#A1A1A1] cursor-pointer select-none pt-1">
+        <label className="flex items-start gap-3 text-xs text-[#575757] dark:text-[#A1A1A1] cursor-pointer select-none pt-1">
           <input
             type="checkbox"
             checked={authorized}

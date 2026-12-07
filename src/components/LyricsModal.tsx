@@ -24,19 +24,19 @@ export const LyricsModal: React.FC<LyricsModalProps> = ({
   ];
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#101010]/95 backdrop-blur-xl flex flex-col p-6 md:p-12 overflow-hidden">
-      <div className="flex items-center justify-between pb-6 border-b border-white/10 max-w-4xl mx-auto w-full">
+    <div className="fixed inset-0 z-50 bg-[#F6F6F4]/95 dark:bg-[#101010]/95 backdrop-blur-xl flex flex-col p-6 md:p-12 overflow-hidden">
+      <div className="flex items-center justify-between pb-6 border-b border-black/10 dark:border-white/10 max-w-4xl mx-auto w-full">
         <div className="flex items-center gap-4 min-w-0">
           <div className="w-14 h-14 rounded-xl overflow-hidden shrink-0">
             <CoverArt src={track.coverUrl} alt={track.title} rounded="rounded-xl" />
           </div>
           <div className="min-w-0">
-            <p className="text-xs font-semibold text-[#FFD600] flex items-center gap-1.5">
+            <p className="text-xs font-semibold text-[#8A6500] dark:text-[#FFD600] flex items-center gap-1.5">
               <Mic2 className="w-3.5 h-3.5" />
               <span>Letra</span>
             </p>
-            <h2 className="text-xl font-bold text-white truncate">{track.title}</h2>
-            <p className="text-xs text-[#A1A1A1] truncate">{track.artist}</p>
+            <h2 className="text-xl font-bold text-[#121212] dark:text-white truncate">{track.title}</h2>
+            <p className="text-xs text-[#575757] dark:text-[#A1A1A1] truncate">{track.artist}</p>
           </div>
         </div>
 
@@ -44,7 +44,7 @@ export const LyricsModal: React.FC<LyricsModalProps> = ({
           type="button"
           onClick={onClose}
           aria-label="Fechar letra"
-          className="p-2.5 rounded-xl bg-[#202020] text-[#A1A1A1] hover:text-white transition-colors"
+          className="p-2.5 rounded-xl bg-[#EFEFEA] dark:bg-[#202020] text-[#575757] hover:text-[#121212] dark:text-[#A1A1A1] dark:hover:text-white transition-colors"
         >
           <X className="w-5 h-5" />
         </button>
@@ -58,7 +58,7 @@ export const LyricsModal: React.FC<LyricsModalProps> = ({
             <p
               key={idx}
               className={`text-xl md:text-3xl font-bold transition-colors ${
-                isCurrent ? 'text-[#FFD600]' : 'text-[#A1A1A1]'
+                isCurrent ? 'text-[#8A6500] dark:text-[#FFD600]' : 'text-[#575757] dark:text-[#A1A1A1]'
               }`}
             >
               {line}

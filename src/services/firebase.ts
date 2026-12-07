@@ -8,7 +8,17 @@ import {
   update,
   Database,
 } from 'firebase/database';
-import { UserSession, Playlist, Track, PendingSubmission, ArtistCandidacy } from '../types';
+import {
+  UserSession,
+  Playlist,
+  Track,
+  PendingSubmission,
+  ArtistCandidacy,
+  Artist,
+  BookingRequest,
+  FeatProposal,
+  AccountReport,
+} from '../types';
 
 export const firebaseConfig = {
   apiKey: 'INSERIR_API_KEY_AQUI',
@@ -45,6 +55,89 @@ export async function syncUserToFirebase(session: UserSession): Promise<boolean>
       ...session,
       updatedAt: new Date().toISOString(),
     });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function syncArtistProfileToFirebase(artist: Artist): Promise<boolean> {
+  if (!database || !artist?.id) return false;
+  try {
+    const { booking, collaborations, socialLinks, ...rest } = artist;
+    const publicProfile = {
+      ...rest,
+      booking: booking
+        ? {
+            ...booking,
+            professionalWhatsapp: artist.privacySettings?.showPublicWhatsapp
+              ? booking.professionalWhatsapp || null
+              : null,
+            bookingEmail: artist.privacySettings?.showPublicEmail
+              ? booking.bookingEmail || null
+              : null,
+            minimumFee: artist.privacySettings?.showPricesPublicly
+              ? booking.minimumFee || null
+              : null,
+          }
+        : null,
+      collaborations: collaborations
+        ? {
+            ...collaborations,
+            collabContact:
+              artist.privacySettings?.showPublicEmail ||
+              artist.privacySettings?.showPublicWhatsapp
+                ? collaborations.collabContact || null
+                : null,
+          }
+        : null,
+      socialLinks: socialLinks
+        ? {
+            ...socialLinks,
+            whatsapp: artist.privacySettings?.showPublicWhatsapp
+              ? socialLinks.whatsapp || null
+              : null,
+          }
+        : null,
+      privateContacts: {
+        professionalWhatsapp: booking?.professionalWhatsapp || null,
+        bookingEmail: booking?.bookingEmail || null,
+        collabContact: collaborations?.collabContact || null,
+      },
+      updatedAt: new Date().toISOString(),
+    };
+    const artRef = ref(database, `artist_profiles/${artist.id}`);
+    await set(artRef, publicProfile);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function syncBookingRequestToFirebase(req: BookingRequest): Promise<boolean> {
+  if (!database || !req?.id) return false;
+  try {
+    await set(ref(database, `booking_requests/${req.id}`), req);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function syncFeatProposalToFirebase(prop: FeatProposal): Promise<boolean> {
+  if (!database || !prop?.id) return false;
+  try {
+    await set(ref(database, `feat_proposals/${prop.id}`), prop);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function syncReportToFirebase(report: AccountReport): Promise<boolean> {
+  if (!database || !report?.id) return false;
+  try {
+    await set(ref(database, `account_reports/${report.id}`), report);
     return true;
   } catch {
     return false;
@@ -105,7 +198,7 @@ export async function submitPromotionToFirebase(track: Track, userSession?: User
         ? {
             id: userSession.id,
             name: userSession.name,
-            role: userSession.role,
+            role: userSession.role || 'listener',
             whatsapp: userSession.whatsapp || null,
           }
         : null,

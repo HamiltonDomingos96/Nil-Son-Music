@@ -48,27 +48,29 @@ export const PlaylistDetailView: React.FC<PlaylistDetailViewProps> = ({
       <button
         type="button"
         onClick={onBack}
-        className="inline-flex items-center gap-2 text-xs font-semibold text-[#A1A1A1] hover:text-white transition-colors"
+        className="inline-flex items-center gap-2 text-xs font-semibold text-[#575757] hover:text-[#121212] dark:text-[#A1A1A1] dark:hover:text-white transition-colors"
       >
         <ArrowLeft className="w-4 h-4" />
         <span>Voltar</span>
       </button>
 
       {/* Playlist Hero with Overlaid Info */}
-      <section className="rounded-3xl bg-[#191919] border border-white/10 p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center gap-6">
-        <div className="w-40 h-40 sm:w-48 sm:h-48 rounded-2xl overflow-hidden shrink-0 bg-[#202020]">
+      <section className="rounded-3xl bg-white dark:bg-[#191919] border border-black/10 dark:border-white/10 p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center gap-6 shadow-xs dark:shadow-none">
+        <div className="w-40 h-40 sm:w-48 sm:h-48 rounded-2xl overflow-hidden shrink-0 bg-[#EFEFEA] dark:bg-[#202020]">
           <CoverArt src={playlist.coverUrl} alt={playlist.title} rounded="rounded-2xl" />
         </div>
 
         <div className="space-y-3 min-w-0 flex-1">
-          <p className="text-xs font-semibold text-[#FFD600]">
+          <p className="text-xs font-semibold text-[#8A6500] dark:text-[#FFD600]">
             Playlist · {playlist.genreTag || 'Curadoria NIL-SON'}
           </p>
-          <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-white">
+          <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-[#121212] dark:text-white">
             {playlist.title}
           </h1>
-          <p className="text-sm text-[#A1A1A1] max-w-xl">{playlist.description}</p>
-          <p className="text-xs font-mono-tabular text-white">{playlistTracks.length} faixas</p>
+          <p className="text-sm text-[#575757] dark:text-[#A1A1A1] max-w-xl">{playlist.description}</p>
+          <p className="text-xs font-mono-tabular text-[#121212] dark:text-white">
+            {playlistTracks.length} faixas
+          </p>
 
           {/* Barra de Acção da Playlist: Ouvir, Aleatória, Repetir Música */}
           <div className="flex flex-wrap items-center gap-2.5 pt-2">
@@ -96,7 +98,7 @@ export const PlaylistDetailView: React.FC<PlaylistDetailViewProps> = ({
               className={`h-11 px-4 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors ${
                 isShuffleActive
                   ? 'bg-[#FFD600] text-[#101010] border-[#FFD600]'
-                  : 'bg-[#202020] hover:bg-[#2a2a2a] text-white border-white/10'
+                  : 'bg-[#EFEFEA] hover:bg-[#E4E4DE] dark:bg-[#202020] dark:hover:bg-[#2a2a2a] text-[#121212] dark:text-white border-black/10 dark:border-white/10'
               }`}
             >
               <Shuffle className="w-4 h-4" />
@@ -110,7 +112,7 @@ export const PlaylistDetailView: React.FC<PlaylistDetailViewProps> = ({
               className={`h-11 px-4 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors ${
                 isRepeatOneActive
                   ? 'bg-[#FFD600] text-[#101010] border-[#FFD600]'
-                  : 'bg-[#202020] hover:bg-[#2a2a2a] text-white border-white/10'
+                  : 'bg-[#EFEFEA] hover:bg-[#E4E4DE] dark:bg-[#202020] dark:hover:bg-[#2a2a2a] text-[#121212] dark:text-white border-black/10 dark:border-white/10'
               }`}
             >
               {isRepeatOneActive ? (
@@ -124,9 +126,9 @@ export const PlaylistDetailView: React.FC<PlaylistDetailViewProps> = ({
         </div>
       </section>
 
-      <section className="bg-[#191919] border border-white/10 rounded-2xl p-2 sm:p-4 space-y-1">
+      <section className="bg-white dark:bg-[#191919] border border-black/10 dark:border-white/10 rounded-2xl p-2 sm:p-4 space-y-1 shadow-xs dark:shadow-none">
         {playlistTracks.length === 0 ? (
-          <p className="p-8 text-center text-xs text-[#A1A1A1]">
+          <p className="p-8 text-center text-xs text-[#575757] dark:text-[#A1A1A1]">
             Ainda não existem músicas nesta playlist.
           </p>
         ) : (

@@ -1,0 +1,85 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && request.auth.token.role == 'admin';
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId)
+                    && request.resource.data.role in ['listener', 'artist']
+                    && request.resource.data.accountStatus == 'active';
+      allow update: if (isOwner(userId)
+                        && request.resource.data.role == resource.data.role
+                        && request.resource.data.accountStatus == resource.data.accountStatus)
+                    || isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    match /artist_profiles/{artistId} {
+      allow read: if resource.data.moderationStatus == 'approved'
+                  || (isSignedIn() && resource.data.userId == request.auth.uid)
+                  || isAdmin();
+      allow create: if isSignedIn()
+                    && request.resource.data.userId == request.auth.uid
+                    && request.resource.data.moderationStatus == 'pending'
+                    && request.resource.data.verified == false
+                    && request.resource.data.isFeatured == false;
+      allow update: if (isSignedIn()
+                        && resource.data.userId == request.auth.uid
+                        && request.resource.data.moderationStatus == resource.data.moderationStatus
+                        && request.resource.data.verified == resource.data.verified
+                        && request.resource.data.isFeatured == resource.data.isFeatured)
+                    || isAdmin();
+      allow delete: if isAdmin();
+
+      match /private_contacts/{docId} {
+        allow read, write: if (isSignedIn()
+                              && get(/databases/$(database)/documents/artist_profiles/$(artistId)).data.userId == request.auth.uid)
+                           || isAdmin();
+      }
+    }
+
+    match /booking_requests/{reqId} {
+      allow create: if true;
+      allow read: if isSignedIn()
+                  && (resource.data.targetUserId == request.auth.uid
+                      || resource.data.senderUserId == request.auth.uid
+                      || isAdmin());
+      allow update: if isSignedIn()
+                    && (resource.data.targetUserId == request.auth.uid || isAdmin());
+      allow delete: if isAdmin();
+    }
+
+    match /feat_proposals/{propId} {
+      allow create: if true;
+      allow read: if isSignedIn()
+                  && (resource.data.targetUserId == request.auth.uid
+                      || resource.data.senderUserId == request.auth.uid
+                      || isAdmin());
+      allow update: if isSignedIn()
+                    && (resource.data.targetUserId == request.auth.uid || isAdmin());
+      allow delete: if isAdmin();
+    }
+
+    match /artist_notifications/{notifId} {
+      allow read, update: if isSignedIn()
+                          && (resource.data.targetUserId == request.auth.uid || isAdmin());
+      allow create, delete: if isAdmin();
+    }
+
+    match /account_reports/{reportId} {
+      allow create: if true;
+      allow read, update, delete: if isAdmin();
+    }
+  }
+}

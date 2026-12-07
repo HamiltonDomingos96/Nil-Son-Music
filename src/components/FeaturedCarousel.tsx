@@ -156,7 +156,7 @@ export const FeaturedCarousel: React.FC<FeaturedCarouselProps> = ({
   return (
     <section
       aria-label="Carrossel de Destaque"
-      className="relative rounded-3xl overflow-hidden bg-[#191919] border border-white/10 min-h-[340px] sm:min-h-[400px] lg:min-h-[440px] flex flex-col justify-end shadow-2xl"
+      className="relative rounded-3xl overflow-hidden bg-[#191919] border border-black/10 dark:border-white/10 min-h-[340px] sm:min-h-[400px] lg:min-h-[440px] flex flex-col justify-end shadow-lg dark:shadow-2xl"
     >
       {/* Full-Bleed Background Cover Image */}
       <div className="absolute inset-0">

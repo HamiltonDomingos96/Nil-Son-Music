@@ -51,21 +51,21 @@ export const LegalView: React.FC<LegalViewProps> = ({ mode, onBack, onNavigate }
       <button
         type="button"
         onClick={onBack}
-        className="inline-flex items-center gap-2 text-xs font-semibold text-[#A1A1A1] hover:text-white transition-colors"
+        className="inline-flex items-center gap-2 text-xs font-semibold text-[#575757] hover:text-[#121212] dark:text-[#A1A1A1] dark:hover:text-white transition-colors"
       >
         <ArrowLeft className="w-4 h-4" />
         <span>Voltar</span>
       </button>
 
-      <div className="rounded-3xl bg-[#191919] border border-white/10 p-6 sm:p-8 space-y-5">
+      <div className="rounded-3xl bg-white dark:bg-[#191919] border border-black/10 dark:border-white/10 shadow-xs dark:shadow-none p-6 sm:p-8 space-y-5">
         <div className="space-y-1">
-          <p className="text-xs font-semibold text-[#FFD600]">{info.eyebrow}</p>
-          <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-white">
+          <p className="text-xs font-semibold text-[#8A6500] dark:text-[#FFD600]">{info.eyebrow}</p>
+          <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#121212] dark:text-white">
             {info.title}
           </h1>
         </div>
 
-        <div className="space-y-4 text-sm sm:text-base text-[#A1A1A1] leading-relaxed">
+        <div className="space-y-4 text-sm sm:text-base text-[#575757] dark:text-[#A1A1A1] leading-relaxed">
           {info.paragraphs.map((p, i) => (
             <p key={i}>{p}</p>
           ))}
@@ -77,24 +77,24 @@ export const LegalView: React.FC<LegalViewProps> = ({ mode, onBack, onNavigate }
               href="https://wa.me/244948352425"
               target="_blank"
               rel="noopener noreferrer"
-              className="p-4 rounded-2xl bg-[#202020] border border-white/10 hover:border-[#FFD600] flex items-center gap-3 transition-colors"
+              className="p-4 rounded-2xl bg-[#F5F5F2] dark:bg-[#202020] border border-black/10 dark:border-white/10 hover:border-[#C79A00] dark:hover:border-[#FFD600] flex items-center gap-3 transition-colors"
             >
-              <Phone className="w-5 h-5 text-[#FFD600]" />
+              <Phone className="w-5 h-5 text-[#8A6500] dark:text-[#FFD600]" />
               <div>
-                <p className="text-xs text-[#A1A1A1]">WhatsApp Oficial</p>
-                <p className="text-sm font-semibold text-white">+244 948 352 425</p>
+                <p className="text-xs text-[#575757] dark:text-[#A1A1A1]">WhatsApp Oficial</p>
+                <p className="text-sm font-semibold text-[#121212] dark:text-white">+244 948 352 425</p>
               </div>
             </a>
 
             <button
               type="button"
               onClick={() => onNavigate('submit-music')}
-              className="p-4 rounded-2xl bg-[#202020] border border-white/10 hover:border-[#FFD600] flex items-center gap-3 text-left transition-colors"
+              className="p-4 rounded-2xl bg-[#F5F5F2] dark:bg-[#202020] border border-black/10 dark:border-white/10 hover:border-[#C79A00] dark:hover:border-[#FFD600] flex items-center gap-3 text-left transition-colors"
             >
-              <Mail className="w-5 h-5 text-[#FFD600]" />
+              <Mail className="w-5 h-5 text-[#8A6500] dark:text-[#FFD600]" />
               <div>
-                <p className="text-xs text-[#A1A1A1]">Submissão de Lançamentos</p>
-                <p className="text-sm font-semibold text-white">Ir para Enviar Música →</p>
+                <p className="text-xs text-[#575757] dark:text-[#A1A1A1]">Submissão de Lançamentos</p>
+                <p className="text-sm font-semibold text-[#121212] dark:text-white">Ir para Enviar Música →</p>
               </div>
             </button>
           </div>

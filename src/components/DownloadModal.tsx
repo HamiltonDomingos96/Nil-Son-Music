@@ -58,18 +58,18 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="bg-[#191919] border border-white/10 rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl"
+        className="bg-white dark:bg-[#191919] border border-black/10 dark:border-white/10 rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="p-5 sm:p-6 border-b border-white/10 flex items-start justify-between gap-4">
+        <div className="p-5 sm:p-6 border-b border-black/10 dark:border-white/10 flex items-start justify-between gap-4">
           <div className="flex items-center gap-4 min-w-0">
-            <div className="w-16 h-16 rounded-xl overflow-hidden shrink-0 bg-[#202020]">
+            <div className="w-16 h-16 rounded-xl overflow-hidden shrink-0 bg-[#EFEFEA] dark:bg-[#202020]">
               <CoverArt src={track.coverUrl} alt={track.title} rounded="rounded-xl" />
             </div>
             <div className="min-w-0">
-              <p className="text-xs text-[#FFD600] font-semibold">Download Oficial · NIL-SON MUSIC</p>
-              <h2 className="text-lg font-bold text-white truncate">{track.title}</h2>
-              <p className="text-xs text-[#A1A1A1] truncate">
+              <p className="text-xs text-[#8A6500] dark:text-[#FFD600] font-semibold">Download Oficial · NIL-SON MUSIC</p>
+              <h2 className="text-lg font-bold text-[#121212] dark:text-white truncate">{track.title}</h2>
+              <p className="text-xs text-[#575757] dark:text-[#A1A1A1] truncate">
                 {track.artist} · {track.genre} · {track.durationFormatted}
               </p>
             </div>
@@ -78,17 +78,17 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Fechar"
-            className="p-2 rounded-xl text-[#A1A1A1] hover:text-white hover:bg-[#202020] transition-colors"
+            className="p-2 rounded-xl text-[#575757] hover:text-[#121212] hover:bg-[#EFEFEA] dark:text-[#A1A1A1] dark:hover:text-white dark:hover:bg-[#202020] transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         <div className="p-5 sm:p-6 space-y-4">
-          <div className="p-4 rounded-xl bg-[#202020] border border-white/10 flex items-start gap-3 text-xs text-[#A1A1A1]">
-            <ShieldCheck className="w-5 h-5 text-[#FFD600] shrink-0 mt-0.5" />
+          <div className="p-4 rounded-xl bg-[#F5F5F2] dark:bg-[#202020] border border-black/10 dark:border-white/10 flex items-start gap-3 text-xs text-[#575757] dark:text-[#A1A1A1]">
+            <ShieldCheck className="w-5 h-5 text-[#8A6500] dark:text-[#FFD600] shrink-0 mt-0.5" />
             <div className="space-y-1">
-              <p className="font-semibold text-white">
+              <p className="font-semibold text-[#121212] dark:text-white">
                 {track.signedAudioUrl
                   ? 'Versão final processada com Assinatura Sonora NIL-SON MUSIC'
                   : 'Áudio MP3 preparado para distribuição gratuita'}
@@ -134,7 +134,7 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({
               type="button"
               onClick={handleCopyLink}
               aria-label="Copiar link da música"
-              className="h-11 w-11 rounded-xl bg-[#202020] hover:bg-[#2a2a2a] border border-white/10 text-white flex items-center justify-center transition-colors"
+              className="h-11 w-11 rounded-xl bg-[#EFEFEA] hover:bg-[#E4E4DE] dark:bg-[#202020] dark:hover:bg-[#2a2a2a] border border-black/10 dark:border-white/10 text-[#121212] dark:text-white flex items-center justify-center transition-colors"
             >
               <Copy className="w-4 h-4" />
             </button>

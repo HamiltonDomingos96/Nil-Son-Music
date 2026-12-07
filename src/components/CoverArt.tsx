@@ -19,11 +19,11 @@ export const CoverArt: React.FC<CoverArtProps> = ({
   if (!src || hasError) {
     return (
       <div
-        className={`flex flex-col items-center justify-center bg-[#202020] text-[#A1A1A1] border border-white/10 select-none ${rounded} ${className}`}
+        className={`flex flex-col items-center justify-center bg-[#EFEFEA] dark:bg-[#202020] text-[#575757] dark:text-[#A1A1A1] border border-black/10 dark:border-white/10 select-none ${rounded} ${className}`}
         aria-label={alt}
       >
-        <Disc3 className="w-8 h-8 text-[#FFD600]/70 mb-1" />
-        <span className="text-[10px] font-medium px-2 text-center line-clamp-1 text-[#A1A1A1]">
+        <Disc3 className="w-8 h-8 text-[#8A6500]/80 dark:text-[#FFD600]/70 mb-1" />
+        <span className="text-[10px] font-medium px-2 text-center line-clamp-1 text-[#575757] dark:text-[#A1A1A1]">
           {alt}
         </span>
       </div>

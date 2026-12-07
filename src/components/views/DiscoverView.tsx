@@ -50,13 +50,13 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
     <div className="space-y-8 pb-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-white">Descobrir</h1>
-          <p className="text-xs sm:text-sm text-[#A1A1A1]">
+          <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#121212] dark:text-white">Descobrir</h1>
+          <p className="text-xs sm:text-sm text-[#575757] dark:text-[#A1A1A1]">
             Explore por género musical, playlists oficiais e músicas mais descarregadas
           </p>
         </div>
 
-        <div className="flex items-center gap-1 p-1 bg-[#191919] border border-white/10 rounded-xl self-start">
+        <div className="flex items-center gap-1 p-1 bg-white dark:bg-[#191919] border border-black/10 dark:border-white/10 rounded-xl self-start shadow-xs dark:shadow-none">
           {[
             { id: 'recent', label: 'Recentes' },
             { id: 'downloads', label: 'Mais Descarregadas' },
@@ -67,7 +67,9 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
               type="button"
               onClick={() => setSortBy(opt.id as any)}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
-                sortBy === opt.id ? 'bg-[#FFD600] text-[#101010]' : 'text-[#A1A1A1] hover:text-white'
+                sortBy === opt.id
+                  ? 'bg-[#FFD600] text-[#101010]'
+                  : 'text-[#575757] hover:text-[#121212] dark:text-[#A1A1A1] dark:hover:text-white'
               }`}
             >
               {opt.label}
@@ -84,7 +86,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
           className={`px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors ${
             selectedGenre === 'Todos'
               ? 'bg-[#FFD600] text-[#101010]'
-              : 'bg-[#191919] text-[#A1A1A1] hover:text-white border border-white/10'
+              : 'bg-white text-[#575757] hover:text-[#121212] dark:bg-[#191919] dark:text-[#A1A1A1] dark:hover:text-white border border-black/10 dark:border-white/10'
           }`}
         >
           Todos
@@ -97,7 +99,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
             className={`px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors ${
               selectedGenre === g.name
                 ? 'bg-[#FFD600] text-[#101010]'
-                : 'bg-[#191919] text-[#A1A1A1] hover:text-white border border-white/10'
+                : 'bg-white text-[#575757] hover:text-[#121212] dark:bg-[#191919] dark:text-[#A1A1A1] dark:hover:text-white border border-black/10 dark:border-white/10'
             }`}
           >
             {g.name}
@@ -107,9 +109,9 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
 
       {/* Filtered Tracks */}
       {filtered.length === 0 ? (
-        <div className="bg-[#191919] border border-white/10 rounded-2xl p-10 text-center space-y-2">
-          <p className="text-sm font-semibold text-white">Sem faixas neste género ainda</p>
-          <p className="text-xs text-[#A1A1A1]">
+        <div className="bg-white dark:bg-[#191919] border border-black/10 dark:border-white/10 shadow-xs dark:shadow-none rounded-2xl p-10 text-center space-y-2">
+          <p className="text-sm font-semibold text-[#121212] dark:text-white">Sem faixas neste género ainda</p>
+          <p className="text-xs text-[#575757] dark:text-[#A1A1A1]">
             Seleccione outro género ou envie uma música para esta categoria.
           </p>
         </div>
@@ -134,24 +136,24 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
 
       {/* Playlists */}
       <section className="space-y-4">
-        <h2 className="font-display text-xl font-bold text-white">Playlists Seleccionadas</h2>
+        <h2 className="font-display text-xl font-bold text-[#121212] dark:text-white">Playlists Seleccionadas</h2>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           {playlists.map((pl) => (
             <button
               key={pl.id}
               type="button"
               onClick={() => onSelectPlaylist(pl.id)}
-              className="bg-[#202020] hover:bg-[#262626] rounded-2xl p-4 border border-white/5 flex items-center gap-4 text-left transition-colors group"
+              className="bg-white hover:bg-[#FAFAF7] dark:bg-[#202020] dark:hover:bg-[#262626] rounded-2xl p-4 border border-black/10 dark:border-white/5 shadow-xs dark:shadow-none flex items-center gap-4 text-left transition-colors group"
             >
-              <div className="w-20 h-20 rounded-xl overflow-hidden shrink-0 bg-[#191919]">
+              <div className="w-20 h-20 rounded-xl overflow-hidden shrink-0 bg-[#EFEFEA] dark:bg-[#191919]">
                 <CoverArt src={pl.coverUrl} alt={pl.title} rounded="rounded-xl" />
               </div>
               <div className="min-w-0">
-                <h3 className="text-sm font-semibold text-white truncate group-hover:text-[#FFD600] transition-colors">
+                <h3 className="text-sm font-semibold text-[#121212] dark:text-white truncate group-hover:text-[#8A6500] dark:group-hover:text-[#FFD600] transition-colors">
                   {pl.title}
                 </h3>
-                <p className="text-xs text-[#A1A1A1] line-clamp-2 mt-0.5">{pl.description}</p>
-                <p className="text-[11px] text-[#FFD600] mt-1">{pl.trackIds.length} faixas</p>
+                <p className="text-xs text-[#575757] dark:text-[#A1A1A1] line-clamp-2 mt-0.5">{pl.description}</p>
+                <p className="text-[11px] font-medium text-[#8A6500] dark:text-[#FFD600] mt-1">{pl.trackIds.length} faixas</p>
               </div>
             </button>
           ))}
@@ -160,7 +162,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
 
       {/* Géneros com Capas */}
       <section className="space-y-4">
-        <h2 className="font-display text-xl font-bold text-white">Explorar por Género</h2>
+        <h2 className="font-display text-xl font-bold text-[#121212] dark:text-white">Explorar por Género</h2>
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
           {genres.map((g) => (
             <button
@@ -190,8 +192,8 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
 
       {/* Ranking Top 5 */}
       <section className="space-y-3">
-        <h2 className="font-display text-xl font-bold text-white">Top 5 Popularidade</h2>
-        <div className="bg-[#191919] border border-white/10 rounded-2xl p-2 sm:p-4 space-y-1">
+        <h2 className="font-display text-xl font-bold text-[#121212] dark:text-white">Top 5 Popularidade</h2>
+        <div className="bg-white dark:bg-[#191919] border border-black/10 dark:border-white/10 shadow-xs dark:shadow-none rounded-2xl p-2 sm:p-4 space-y-1">
           {[...tracks]
             .sort((a, b) => b.downloadsCount + b.playsCount - (a.downloadsCount + a.playsCount))
             .slice(0, 5)

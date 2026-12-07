@@ -2,18 +2,37 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
+  color-scheme: light;
+  --nilson-bg: #F6F6F4;
+  --nilson-surface: #FFFFFF;
+  --nilson-card: #EFEFEA;
+  --nilson-accent: #FFD600;
+  --nilson-accent-ink: #8A6500;
+  --nilson-text: #121212;
+  --nilson-muted: #575757;
+  --nilson-scroll-track: #EFEFEA;
+  --nilson-scroll-thumb: #C6C6BE;
+  --nilson-scroll-thumb-hover: #9C9C92;
+}
+
+.dark {
+  color-scheme: dark;
   --nilson-bg: #101010;
   --nilson-surface: #191919;
   --nilson-card: #202020;
   --nilson-accent: #FFD600;
+  --nilson-accent-ink: #FFD600;
   --nilson-text: #FFFFFF;
   --nilson-muted: #A1A1A1;
+  --nilson-scroll-track: #101010;
+  --nilson-scroll-thumb: #2c2c2c;
+  --nilson-scroll-thumb-hover: #404040;
 }
 
 @layer base {
   html, body {
-    background-color: #101010;
-    color: #FFFFFF;
+    background-color: var(--nilson-bg);
+    color: var(--nilson-text);
     font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
     overflow-x: hidden;
   }
@@ -29,23 +48,23 @@
   }
 }
 
-/* Custom sleek dark scrollbar */
+/* Theme-aware custom scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #101010;
+  background: var(--nilson-scroll-track);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #2c2c2c;
+  background: var(--nilson-scroll-thumb);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #404040;
+  background: var(--nilson-scroll-thumb-hover);
 }
 
 .scrollbar-none::-webkit-scrollbar {
@@ -58,6 +77,10 @@
 }
 
 input[type="range"] {
+  accent-color: #B38600;
+}
+
+.dark input[type="range"] {
   accent-color: #FFD600;
 }
 
