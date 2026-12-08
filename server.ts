@@ -21,6 +21,10 @@ import {
   probeAudio,
   sanitizeId,
 } from './server/audioSignature.ts';
+import { getSessionSecret } from './api/_lib/dropbox';
+import dropboxAuthHandler from './api/dropbox/auth';
+import dropboxCallbackHandler from './api/dropbox/callback';
+import dropboxStatusHandler from './api/dropbox/status';
 
 ensureStorageDirs();
 
@@ -34,7 +38,7 @@ const FEATS_JSON = path.join(STORAGE_ROOT, 'feat-proposals.json');
 const NOTIFICATIONS_JSON = path.join(STORAGE_ROOT, 'notifications.json');
 const REPORTS_JSON = path.join(STORAGE_ROOT, 'reports.json');
 const MEDIA_DIR = path.join(STORAGE_ROOT, 'media');
-const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
+const SESSION_SECRET = getSessionSecret();
 
 if (!fs.existsSync(MEDIA_DIR)) {
   fs.mkdirSync(MEDIA_DIR, { recursive: true });
@@ -253,6 +257,17 @@ app.post('/api/auth/admin/login', (req: Request, res: Response) => {
 
 app.get('/api/auth/admin/verify', requireAdmin, (req: Request, res: Response) => {
   res.json({ ok: true, admin: (req as any).admin });
+});
+
+// --- Dropbox OAuth 2.0 (Shared with Vercel Serverless Functions) ---
+app.all('/api/dropbox/auth', (req: Request, res: Response) => {
+  void dropboxAuthHandler(req, res);
+});
+app.all('/api/dropbox/callback', (req: Request, res: Response) => {
+  void dropboxCallbackHandler(req, res);
+});
+app.all('/api/dropbox/status', (req: Request, res: Response) => {
+  void dropboxStatusHandler(req, res);
 });
 
 // --- Official Intro Management ---
