@@ -63,6 +63,8 @@ import {
   moderateArtistServer,
   updateAccountStatusServer,
   resolveReportServer,
+  fetchDropboxOAuthStatus,
+  requestDropboxAuthUrl,
 } from '../../services/api';
 import { CoverArt } from '../CoverArt';
 import defaultCover from '../../assets/images/cover_nilo_vibe_1796017081553.jpg';
@@ -283,13 +285,77 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
     }
   }, [adminToken]);
 
+  const [dropboxState, setDropboxState] = useState<'checking' | 'connected' | 'disconnected' | 'error'>('checking');
+  const [dropboxDetail, setDropboxDetail] = useState<string>('');
+  const [isDropboxBusy, setIsDropboxBusy] = useState(false);
+
+  const loadDropboxStatus = React.useCallback(async () => {
+    if (!adminToken) return;
+    setDropboxState('checking');
+    setDropboxDetail('');
+    try {
+      const res = await fetchDropboxOAuthStatus(adminToken);
+      if (res.connected) {
+        setDropboxState('connected');
+        setDropboxDetail(res.dropbox?.accountName ? `Conta: ${res.dropbox.accountName}` : 'App Folder operacional.');
+      } else if (!res.configured) {
+        setDropboxState('disconnected');
+        setDropboxDetail(res.readyForAuthFlow ? 'Pronta para autorizar a conta Dropbox.' : 'Credenciais da Dropbox por configurar no servidor.');
+      } else {
+        setDropboxState('error');
+        setDropboxDetail(res.error || 'Não foi possível validar a ligação com a Dropbox.');
+      }
+    } catch (err: any) {
+      setDropboxState('error');
+      setDropboxDetail(err?.message || 'Erro ao contactar /api/dropbox/status.');
+    }
+  }, [adminToken]);
+
+  const handleConnectDropbox = async () => {
+    if (!adminToken || isDropboxBusy) return;
+    setIsDropboxBusy(true);
+    try {
+      const res = await requestDropboxAuthUrl(adminToken);
+      const inIframe = typeof window !== 'undefined' && window.self !== window.top;
+      if (inIframe) {
+        const popup = window.open(res.authUrl, 'nilson_dropbox_oauth', 'width=640,height=740');
+        if (!popup) {
+          window.location.assign(res.authUrl);
+        }
+      } else {
+        window.location.assign(res.authUrl);
+      }
+    } catch (err: any) {
+      setDropboxState('error');
+      setDropboxDetail(err?.message || 'Erro ao iniciar autorização OAuth da Dropbox.');
+      onShowToast(err?.message || 'Erro ao conectar conta Dropbox.');
+    } finally {
+      setIsDropboxBusy(false);
+    }
+  };
+
   useEffect(() => {
     if (!adminToken) return;
     fetchIntroStatus().then(setIntroStatus).catch(() => {});
     fetchSignatureJobs(adminToken).then(setJobs).catch(() => {});
     fetchServerSubmissions(adminToken).then(setServerSubmissions).catch(() => {});
     loadAdminOverview();
-  }, [adminToken, loadAdminOverview]);
+    loadDropboxStatus();
+  }, [adminToken, loadAdminOverview, loadDropboxStatus]);
+
+  useEffect(() => {
+    const onMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) return;
+      if (event.data?.type === 'NILSON_DROPBOX_OAUTH_CALLBACK') {
+        loadDropboxStatus();
+        if (event.data?.ok) {
+          onShowToast('Autorização Dropbox concluída.');
+        }
+      }
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, [loadDropboxStatus, onShowToast]);
 
   useEffect(() => {
     return () => {
@@ -974,6 +1040,56 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                   ))}
                 </div>
               )}
+            </div>
+          </div>
+
+          {/* Integração Dropbox */}
+          <div className="rounded-2xl bg-white dark:bg-[#191919] border border-black/10 dark:border-white/10 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <h2 className="text-sm font-bold text-[#121212] dark:text-white">Integração Dropbox</h2>
+                <span
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg text-[11px] font-semibold ${
+                    dropboxState === 'connected'
+                      ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
+                      : dropboxState === 'error'
+                      ? 'bg-red-500/15 text-red-700 dark:text-red-400'
+                      : 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
+                  }`}
+                >
+                  {dropboxState === 'connected'
+                    ? 'Ligada'
+                    : dropboxState === 'error'
+                    ? 'Erro de ligação'
+                    : dropboxState === 'checking'
+                    ? 'A verificar...'
+                    : 'Não ligada'}
+                </span>
+              </div>
+              {dropboxDetail && (
+                <p className="text-xs text-[#575757] dark:text-[#A1A1A1]">{dropboxDetail}</p>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={loadDropboxStatus}
+                disabled={dropboxState === 'checking' || isDropboxBusy}
+                className="h-9 px-3.5 rounded-xl bg-[#EFEFEA] dark:bg-[#202020] hover:bg-[#E4E4DE] dark:hover:bg-[#2a2a2a] border border-black/10 dark:border-white/10 text-xs font-semibold text-[#121212] dark:text-white inline-flex items-center gap-1.5 disabled:opacity-50"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${dropboxState === 'checking' ? 'animate-spin' : ''}`} />
+                <span>Verificar estado</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleConnectDropbox}
+                disabled={isDropboxBusy}
+                className="h-9 px-4 rounded-xl bg-[#FFD600] hover:brightness-105 text-[#101010] text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-50"
+              >
+                <ExternalLink className="w-3.5 h-3.5" />
+                <span>{isDropboxBusy ? 'A iniciar...' : 'Conectar conta Dropbox'}</span>
+              </button>
             </div>
           </div>
 

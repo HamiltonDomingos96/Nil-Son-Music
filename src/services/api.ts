@@ -94,6 +94,49 @@ export async function fetchOfficialIntroDropbox(token: string): Promise<any> {
   return data;
 }
 
+export async function fetchDropboxOAuthStatus(token: string): Promise<{
+  ok: boolean;
+  configured: boolean;
+  connected: boolean;
+  readyForAuthFlow?: boolean;
+  dropbox?: {
+    appFolderAccessible?: boolean;
+    accountName?: string;
+    rootType?: string;
+  };
+  error?: string;
+}> {
+  const res = await fetch('/api/dropbox/status', {
+    method: 'GET',
+    headers: { Authorization: `Bearer ${token}` },
+    credentials: 'same-origin',
+    cache: 'no-store',
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok || !data) {
+    throw new Error(data?.error || 'Não foi possível verificar o estado da Dropbox.');
+  }
+  return data;
+}
+
+export async function requestDropboxAuthUrl(token: string): Promise<{
+  ok: boolean;
+  authUrl: string;
+  expiresInSeconds?: number;
+}> {
+  const res = await fetch('/api/dropbox/auth', {
+    method: 'GET',
+    headers: { Authorization: `Bearer ${token}` },
+    credentials: 'same-origin',
+    cache: 'no-store',
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok || !data?.ok || !data?.authUrl) {
+    throw new Error(data?.error || 'Não foi possível iniciar a ligação OAuth com a Dropbox.');
+  }
+  return data;
+}
+
 export async function fetchSignatureJobs(token: string): Promise<SignatureJob[]> {
   const res = await fetch(apiUrl('/api/audio/jobs'), {
     headers: { Authorization: `Bearer ${token}` },
