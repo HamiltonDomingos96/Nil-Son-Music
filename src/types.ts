@@ -271,7 +271,8 @@ export type ViewType =
   | 'legal-about'
   | 'legal-contact'
   | 'legal-privacy'
-  | 'legal-terms';
+  | 'legal-terms'
+  | 'not-found';
 
 export type PlaybackMode = 'all' | 'one' | 'shuffle';
 

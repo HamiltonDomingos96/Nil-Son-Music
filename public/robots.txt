@@ -1,6 +1,5 @@
 User-agent: *
 Allow: /
-Disallow: /admin
-Disallow: /api/admin/
+Disallow: /api/
 
 Sitemap: https://nilsonmusic.vercel.app/sitemap.xml

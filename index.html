@@ -8,20 +8,35 @@
       name="description"
       content="Descobre novos talentos angolanos e lusófonos, lê notícias musicais e faz download grátis com assinatura sonora na NIL-SON MUSIC."
     />
+    <meta name="robots" content="index, follow" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="NIL-SON MUSIC" />
+    <meta property="og:locale" content="pt_AO" />
+    <meta property="og:locale:alternate" content="pt_PT" />
     <meta property="og:title" content="NIL-SON MUSIC — A tua música, o teu espaço" />
     <meta
       property="og:description"
       content="Plataforma de divulgação musical, descoberta de artistas, blog e download gratuito em Angola e no mundo."
     />
     <meta property="og:url" content="https://nilsonmusic.vercel.app/" />
+    <meta property="og:image" content="https://nilsonmusic.vercel.app/og-default.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="NIL-SON MUSIC — Plataforma musical de Angola e países lusófonos"
+    />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="NIL-SON MUSIC — A tua música, o teu espaço" />
     <meta
       name="twitter:description"
       content="Descobre novos talentos, ouve lançamentos recentes e faz download grátis na NIL-SON MUSIC."
     />
+    <meta name="twitter:image" content="https://nilsonmusic.vercel.app/og-default.jpg" />
+    <meta name="twitter:image:alt" content="NIL-SON MUSIC — A tua música, o teu espaço" />
     <meta name="theme-color" content="#101010" />
     <link rel="canonical" href="https://nilsonmusic.vercel.app/" />
     <script>
@@ -47,20 +62,46 @@
     />
 
     <!-- Schema.org Structured Data -->
-    <script type="application/ld+json">
+    <script id="static-jsonld" type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "WebSite",
-        "name": "NIL-SON MUSIC",
-        "alternateName": "Nil-Son Music",
-        "url": "https://nilsonmusic.vercel.app",
-        "description": "A tua música, o teu espaço. Plataforma angolana de divulgação musical, blog, descoberta de artistas e download.",
-        "inLanguage": "pt-AO",
-        "potentialAction": {
-          "@type": "SearchAction",
-          "target": "https://nilsonmusic.vercel.app/pesquisa?q={search_term_string}",
-          "query-input": "required name=search_term_string"
-        }
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://nilsonmusic.vercel.app/#organization",
+            "name": "NIL-SON MUSIC",
+            "alternateName": "Nil-Son Music",
+            "url": "https://nilsonmusic.vercel.app",
+            "logo": {
+              "@type": "ImageObject",
+              "url": "https://nilsonmusic.vercel.app/apple-touch-icon.png"
+            },
+            "areaServed": ["AO", "PT", "CV", "MZ", "GW", "ST"],
+            "contactPoint": {
+              "@type": "ContactPoint",
+              "contactType": "editorial",
+              "telephone": "+244948352425",
+              "availableLanguage": ["pt-AO", "pt-PT"]
+            }
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://nilsonmusic.vercel.app/#website",
+            "name": "NIL-SON MUSIC",
+            "alternateName": "Nil-Son Music",
+            "url": "https://nilsonmusic.vercel.app",
+            "description": "A tua música, o teu espaço. Plataforma angolana de divulgação musical, blog, descoberta de artistas e download.",
+            "inLanguage": "pt-AO",
+            "publisher": {
+              "@id": "https://nilsonmusic.vercel.app/#organization"
+            },
+            "potentialAction": {
+              "@type": "SearchAction",
+              "target": "https://nilsonmusic.vercel.app/pesquisa?q={search_term_string}",
+              "query-input": "required name=search_term_string"
+            }
+          }
+        ]
       }
     </script>
 

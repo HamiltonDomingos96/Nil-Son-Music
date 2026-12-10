@@ -70,6 +70,7 @@ import { ListenerDashboardView } from './components/views/ListenerDashboardView'
 import { ArtistDashboardView } from './components/views/ArtistDashboardView';
 import { LegalView } from './components/views/LegalView';
 import { AdminDashboardView } from './components/views/AdminDashboardView';
+import { NotFoundView } from './components/views/NotFoundView';
 import defaultCover from './assets/images/cover_nilo_vibe_1796017081553.jpg';
 
 const STORAGE_KEYS = {
@@ -320,6 +321,7 @@ export default function App() {
   const [selectedArticleSlugOrId, setSelectedArticleSlugOrId] = useState<string | null>(null);
   const [discoverGenreFilter, setDiscoverGenreFilter] = useState<string>('Todos');
   const [searchTerm, setSearchTerm] = useState<string>('');
+  const [isLoadingPublicArtists, setIsLoadingPublicArtists] = useState<boolean>(true);
 
   // Audio Player State
   const [currentTrack, setCurrentTrack] = useState<Track | null>(() => DEMO_TRACKS[0]);
@@ -502,7 +504,10 @@ export default function App() {
           );
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        setIsLoadingPublicArtists(false);
+      });
   }, []);
 
   // Friendly URL Parsing & Sync
@@ -558,7 +563,7 @@ export default function App() {
       setSelectedPlaylistId(decodeURIComponent(clean.slice(10)));
       setCurrentView('playlist-detail');
     } else {
-      setCurrentView('home');
+      setCurrentView('not-found');
     }
   }, []);
 
@@ -634,13 +639,16 @@ export default function App() {
     [publishedTracks, tracks]
   );
 
-  const selectedTrack = useMemo(
-    () =>
+  const selectedTrack = useMemo(() => {
+    if (currentView !== 'track-detail' || !selectedTrackSlugOrId) return null;
+    return (
       tracks.find(
-        (t) => t.id === selectedTrackSlugOrId || t.slug === selectedTrackSlugOrId
-      ) || publishedTracks[0],
-    [tracks, publishedTracks, selectedTrackSlugOrId]
-  );
+        (t) =>
+          (t.id === selectedTrackSlugOrId || t.slug === selectedTrackSlugOrId) &&
+          (t.publicationStatus === 'published' || Boolean(adminToken))
+      ) || null
+    );
+  }, [currentView, tracks, selectedTrackSlugOrId, adminToken]);
 
   const visibleArtists = useMemo(
     () =>
@@ -649,6 +657,7 @@ export default function App() {
   );
 
   const selectedArtist = useMemo(() => {
+    if (currentView !== 'artist-detail' || !selectedArtistSlugOrId) return null;
     const canView = (a: Artist) =>
       !a.moderationStatus ||
       a.moderationStatus === 'approved' ||
@@ -656,13 +665,14 @@ export default function App() {
         (a.userId === userSession.id || a.id === userSession.artistId)) ||
       Boolean(adminToken);
 
-    const matched = artists.find(
-      (a) =>
-        (a.id === selectedArtistSlugOrId || a.slug === selectedArtistSlugOrId) &&
-        canView(a)
+    return (
+      artists.find(
+        (a) =>
+          (a.id === selectedArtistSlugOrId || a.slug === selectedArtistSlugOrId) &&
+          canView(a)
+      ) || null
     );
-    return matched || visibleArtists[0];
-  }, [artists, visibleArtists, selectedArtistSlugOrId, userSession, adminToken]);
+  }, [currentView, artists, selectedArtistSlugOrId, userSession, adminToken]);
 
   const currentArtistProfile = useMemo(() => {
     if (userSession?.role !== 'artist') return null;
@@ -673,10 +683,10 @@ export default function App() {
     );
   }, [userSession, artists]);
 
-  const selectedPlaylist = useMemo(
-    () => playlists.find((p) => p.id === selectedPlaylistId) || playlists[0],
-    [playlists, selectedPlaylistId]
-  );
+  const selectedPlaylist = useMemo(() => {
+    if (currentView !== 'playlist-detail' || !selectedPlaylistId) return null;
+    return playlists.find((p) => p.id === selectedPlaylistId) || null;
+  }, [currentView, playlists, selectedPlaylistId]);
 
   const selectedArticle = useMemo(() => {
     if (currentView !== 'blog-detail' || !selectedArticleSlugOrId) return null;
@@ -687,93 +697,262 @@ export default function App() {
     );
   }, [currentView, articles, selectedArticleSlugOrId]);
 
-  // Dynamic Document Title, Open Graph, Canonical & Schema.org Structured Data for SEO
+  // Dynamic Document Title, Meta Robots, Open Graph, Canonical & Schema.org Structured Data for SEO
   useEffect(() => {
-    let title = 'NIL-SON MUSIC — A tua música, o teu espaço';
-    let desc =
-      'Plataforma digital dedicada à divulgação musical, descoberta de novos talentos em Angola, notícias musicais e downloads gratuitos.';
-    const currentUrl = `https://nilsonmusic.vercel.app${window.location.pathname}`;
-    let structuredData: Record<string, any> = {
-      '@context': 'https://schema.org',
-      '@type': 'WebSite',
-      name: 'NIL-SON MUSIC',
-      url: 'https://nilsonmusic.vercel.app',
-      description: desc,
+    const SITE_ORIGIN = 'https://nilsonmusic.vercel.app';
+    const DEFAULT_OG_IMAGE = `${SITE_ORIGIN}/og-default.jpg`;
+
+    const resolveSeoImage = (src?: string): string => {
+      if (!src || src.startsWith('data:')) return DEFAULT_OG_IMAGE;
+      if (src.startsWith('http://') || src.startsWith('https://')) return src;
+      if (src.startsWith('/')) return `${SITE_ORIGIN}${src}`;
+      return `${SITE_ORIGIN}/${src.replace(/^\.?\//, '')}`;
     };
 
-    if (currentView === 'track-detail' && selectedTrack) {
-      title = `${selectedTrack.title} — ${selectedTrack.artist} | NIL-SON MUSIC`;
-      desc =
-        selectedTrack.description ||
-        `Ouça e faça download de ${selectedTrack.title} por ${selectedTrack.artist} na NIL-SON MUSIC.`;
-      structuredData = {
-        '@context': 'https://schema.org',
-        '@type': 'MusicRecording',
-        name: selectedTrack.title,
-        byArtist: { '@type': 'MusicGroup', name: selectedTrack.artist },
-        genre: selectedTrack.genre,
-        datePublished: selectedTrack.releaseDate,
-        url: currentUrl,
-        description: desc,
-      };
-    } else if (currentView === 'artist-detail' && selectedArtist) {
-      title = `${selectedArtist.name} — Perfil Oficial | NIL-SON MUSIC`;
-      desc = selectedArtist.bio;
-      structuredData = {
-        '@context': 'https://schema.org',
-        '@type': 'MusicGroup',
-        name: selectedArtist.name,
-        genre: selectedArtist.genres,
-        url: currentUrl,
-        description: desc,
-      };
-    } else if (currentView === 'blog-detail' && selectedArticle) {
-      title = `${selectedArticle.title} | Blog NIL-SON MUSIC`;
-      desc = selectedArticle.excerpt;
-      structuredData = {
-        '@context': 'https://schema.org',
-        '@type': 'BlogPosting',
-        headline: selectedArticle.title,
-        author: { '@type': 'Person', name: selectedArticle.author },
-        datePublished: selectedArticle.publishedAt,
-        articleSection: selectedArticle.category,
-        url: currentUrl,
-        description: desc,
-      };
+    const toIsoDuration = (sec?: number): string | undefined => {
+      if (!sec || !Number.isFinite(sec) || sec <= 0) return undefined;
+      const mins = Math.floor(sec / 60);
+      const rem = Math.floor(sec % 60);
+      return mins > 0 ? `PT${mins}M${rem}S` : `PT${rem}S`;
+    };
+
+    let title = 'NIL-SON MUSIC — A tua música, o teu espaço';
+    let desc =
+      'Descobre novos talentos angolanos e lusófonos, lê notícias musicais e faz download grátis com assinatura sonora na NIL-SON MUSIC.';
+    let robots = 'index, follow';
+    let ogType = 'website';
+    let ogImage = DEFAULT_OG_IMAGE;
+    const pathname = window.location.pathname || '/';
+    let canonicalUrl = `${SITE_ORIGIN}${pathname === '/' ? '/' : pathname.replace(/\/+$/, '')}`;
+    let structuredData: Record<string, any> | null = null;
+
+    if (currentView === 'track-detail') {
+      if (selectedTrack) {
+        title = `${selectedTrack.title} — ${selectedTrack.artist} | NIL-SON MUSIC`;
+        desc =
+          selectedTrack.description ||
+          `Ouve e faz download de ${selectedTrack.title} por ${selectedTrack.artist} na NIL-SON MUSIC.`;
+        ogType = 'music.song';
+        ogImage = resolveSeoImage(selectedTrack.coverUrl);
+        const isoDuration = toIsoDuration(selectedTrack.duration);
+        structuredData = {
+          '@context': 'https://schema.org',
+          '@type': 'MusicRecording',
+          name: selectedTrack.title,
+          byArtist: { '@type': 'MusicGroup', name: selectedTrack.artist },
+          genre: selectedTrack.genre,
+          datePublished: selectedTrack.releaseDate,
+          url: canonicalUrl,
+          description: desc,
+          image: ogImage,
+          inLanguage: 'pt-AO',
+          publisher: { '@id': `${SITE_ORIGIN}/#organization` },
+          ...(isoDuration ? { duration: isoDuration } : {}),
+          ...(selectedTrack.album
+            ? { inAlbum: { '@type': 'MusicAlbum', name: selectedTrack.album } }
+            : {}),
+        };
+      } else {
+        title = '404 — Música não encontrada | NIL-SON MUSIC';
+        desc = 'A faixa solicitada não está disponível no catálogo público da NIL-SON MUSIC.';
+        robots = 'noindex, nofollow';
+      }
+    } else if (currentView === 'artist-detail') {
+      if (selectedArtist) {
+        title = `${selectedArtist.name} — Perfil Oficial | NIL-SON MUSIC`;
+        desc =
+          selectedArtist.bio ||
+          `Perfil oficial de ${selectedArtist.name} na NIL-SON MUSIC: músicas, biografia, espetáculos e colaborações.`;
+        ogType = 'profile';
+        ogImage = resolveSeoImage(selectedArtist.coverUrl || selectedArtist.avatarUrl);
+        const socialUrls = Object.values(selectedArtist.socialLinks || {}).filter((u): u is string => {
+          if (!u || typeof u !== 'string') return false;
+          try {
+            const parsed = new URL(u);
+            return parsed.pathname.length > 1;
+          } catch {
+            return false;
+          }
+        });
+        const locationLabel =
+          [selectedArtist.city, selectedArtist.country].filter(Boolean).join(', ') ||
+          selectedArtist.location;
+        structuredData = {
+          '@context': 'https://schema.org',
+          '@type': 'MusicGroup',
+          name: selectedArtist.name,
+          genre: selectedArtist.genres,
+          url: canonicalUrl,
+          description: desc,
+          image: ogImage,
+          ...(locationLabel
+            ? { foundingLocation: { '@type': 'Place', name: locationLabel } }
+            : {}),
+          ...(socialUrls.length > 0 ? { sameAs: socialUrls } : {}),
+        };
+      } else if (!isLoadingPublicArtists) {
+        title = '404 — Artista não encontrado | NIL-SON MUSIC';
+        desc = 'O perfil de artista solicitado não existe ou não está disponível publicamente.';
+        robots = 'noindex, nofollow';
+      }
+    } else if (currentView === 'blog-detail') {
+      if (selectedArticle) {
+        title = `${selectedArticle.title} | Blog NIL-SON MUSIC`;
+        desc = selectedArticle.excerpt;
+        ogType = 'article';
+        ogImage = resolveSeoImage(selectedArticle.imageUrl);
+        structuredData = {
+          '@context': 'https://schema.org',
+          '@type': 'BlogPosting',
+          headline: selectedArticle.title,
+          author: { '@type': 'Person', name: selectedArticle.author },
+          datePublished: selectedArticle.publishedAt,
+          articleSection: selectedArticle.category,
+          url: canonicalUrl,
+          mainEntityOfPage: canonicalUrl,
+          description: desc,
+          image: ogImage,
+          inLanguage: 'pt-AO',
+          publisher: { '@id': `${SITE_ORIGIN}/#organization` },
+        };
+      } else {
+        title = '404 — Artigo não encontrado | NIL-SON MUSIC';
+        desc = 'O artigo ou notícia solicitada não foi encontrada no blog da NIL-SON MUSIC.';
+        robots = 'noindex, nofollow';
+      }
     } else if (currentView === 'discover') {
       title = 'Descobrir Músicas e Géneros | NIL-SON MUSIC';
-    } else if (currentView === 'artists-directory') {
-      title = 'Directório de Artistas | NIL-SON MUSIC';
       desc =
-        'Descobre artistas, contrata talentos para espectáculos e cria novas colaborações musicais na NIL-SON MUSIC.';
+        'Explora lançamentos de Afro House, Semba, Kizomba, Rap, Trap e R&B de artistas angolanos e lusófonos na NIL-SON MUSIC.';
+    } else if (currentView === 'artists-directory') {
+      title = 'Diretório de Artistas | NIL-SON MUSIC';
+      desc =
+        'Descobre artistas angolanos e lusófonos, contrata talentos para espetáculos e cria novas colaborações musicais na NIL-SON MUSIC.';
     } else if (currentView === 'blog') {
       title = 'Blog e Notícias Musicais | NIL-SON MUSIC';
+      desc =
+        'Lê notícias, entrevistas e análises sobre a música angolana, Afro House, Hip-Hop, Semba e cultura lusófona na NIL-SON MUSIC.';
     } else if (currentView === 'submit-music') {
       title = 'Enviar Música | NIL-SON MUSIC';
+      desc =
+        'Envia a tua música para avaliação editorial e publicação gratuita com assinatura sonora oficial na NIL-SON MUSIC.';
+    } else if (currentView === 'legal-about') {
+      title = 'Sobre a NIL-SON MUSIC — Plataforma Musical de Angola';
+      desc =
+        'Conhece a missão da NIL-SON MUSIC na divulgação de artistas independentes, curadoria editorial e cultura musical em Angola e nos PALOP.';
+    } else if (currentView === 'legal-contact') {
+      title = 'Contactos Oficiais | NIL-SON MUSIC';
+      desc =
+        'Entra em contacto com a equipa da NIL-SON MUSIC para envio de lançamentos, parcerias comerciais e atendimento editorial.';
+    } else if (currentView === 'legal-privacy') {
+      title = 'Política de Privacidade | NIL-SON MUSIC';
+      desc =
+        'Consulta como a NIL-SON MUSIC trata dados de ouvintes, artistas e submissões musicais com transparência e segurança.';
+    } else if (currentView === 'legal-terms') {
+      title = 'Termos de Utilização | NIL-SON MUSIC';
+      desc =
+        'Lê as regras de submissão de faixas, direitos autorais e autorização da Assinatura Sonora Oficial da NIL-SON MUSIC.';
+    } else if (currentView === 'search') {
+      title = 'Pesquisa de Músicas, Artistas e Artigos | NIL-SON MUSIC';
+      desc =
+        'Pesquisa faixas, artistas, géneros musicais e notícias publicadas na plataforma NIL-SON MUSIC.';
+      robots = 'noindex, follow';
+      canonicalUrl = `${SITE_ORIGIN}/pesquisa`;
+    } else if (currentView === 'admin-dashboard') {
+      title = 'Painel Administrativo | NIL-SON MUSIC';
+      desc = 'Área administrativa protegida da plataforma NIL-SON MUSIC.';
+      robots = 'noindex, nofollow';
+    } else if (currentView === 'account') {
+      title = 'A Minha Conta | NIL-SON MUSIC';
+      desc = 'Gestão de conta e preferências na NIL-SON MUSIC.';
+      robots = 'noindex, nofollow';
+    } else if (currentView === 'auth-onboarding') {
+      title = 'Entrar ou Criar Conta | NIL-SON MUSIC';
+      desc = 'Autenticação e registo de ouvintes e artistas na NIL-SON MUSIC.';
+      robots = 'noindex, nofollow';
+    } else if (currentView === 'listener-dashboard') {
+      title = 'Painel do Ouvinte | NIL-SON MUSIC';
+      desc = 'Painel privado do ouvinte na NIL-SON MUSIC.';
+      robots = 'noindex, nofollow';
+    } else if (currentView === 'artist-dashboard') {
+      title = 'Painel do Artista | NIL-SON MUSIC';
+      desc = 'Painel privado de gestão artística na NIL-SON MUSIC.';
+      robots = 'noindex, nofollow';
+    } else if (currentView === 'library') {
+      title = 'A Minha Biblioteca Musical | NIL-SON MUSIC';
+      desc = 'Favoritos, downloads e playlists pessoais na NIL-SON MUSIC.';
+      robots = 'noindex, nofollow';
+    } else if (currentView === 'playlist-detail') {
+      if (selectedPlaylist) {
+        title = `${selectedPlaylist.title} | Playlist NIL-SON MUSIC`;
+        desc = selectedPlaylist.description || `Playlist ${selectedPlaylist.title} na NIL-SON MUSIC.`;
+        ogImage = resolveSeoImage(selectedPlaylist.coverUrl);
+        robots =
+          selectedPlaylist.isCustom || Boolean(selectedPlaylist.ownerUserId)
+            ? 'noindex, nofollow'
+            : 'noindex, follow';
+      } else {
+        title = '404 — Playlist não encontrada | NIL-SON MUSIC';
+        desc = 'A playlist solicitada não existe ou está disponível apenas no dispositivo de origem.';
+        robots = 'noindex, nofollow';
+      }
+    } else if (currentView === 'not-found') {
+      title = '404 — Página não encontrada | NIL-SON MUSIC';
+      desc = 'O endereço solicitado não existe na plataforma NIL-SON MUSIC.';
+      robots = 'noindex, nofollow';
     }
 
     document.title = title;
-    const setMeta = (selector: string, attr: string, val: string) => {
-      const el = document.querySelector(selector);
-      if (el) el.setAttribute(attr, val);
+    const upsertMeta = (
+      attrName: 'name' | 'property',
+      attrValue: string,
+      contentAttr: 'content' | 'href',
+      val: string,
+      tagName: 'meta' | 'link' = 'meta'
+    ) => {
+      const selector = `${tagName}[${attrName}="${attrValue}"]`;
+      let el = document.head.querySelector(selector);
+      if (!el) {
+        el = document.createElement(tagName);
+        el.setAttribute(attrName, attrValue);
+        document.head.appendChild(el);
+      }
+      el.setAttribute(contentAttr, val);
     };
-    setMeta('meta[name="description"]', 'content', desc);
-    setMeta('meta[property="og:title"]', 'content', title);
-    setMeta('meta[property="og:description"]', 'content', desc);
-    setMeta('meta[property="og:url"]', 'content', currentUrl);
-    setMeta('meta[name="twitter:title"]', 'content', title);
-    setMeta('meta[name="twitter:description"]', 'content', desc);
-    setMeta('link[rel="canonical"]', 'href', currentUrl);
 
-    let ldEl = document.getElementById('dynamic-jsonld') as HTMLScriptElement | null;
-    if (!ldEl) {
-      ldEl = document.createElement('script');
-      ldEl.id = 'dynamic-jsonld';
-      ldEl.type = 'application/ld+json';
-      document.head.appendChild(ldEl);
+    upsertMeta('name', 'description', 'content', desc);
+    upsertMeta('name', 'robots', 'content', robots);
+    upsertMeta('property', 'og:type', 'content', ogType);
+    upsertMeta('property', 'og:title', 'content', title);
+    upsertMeta('property', 'og:description', 'content', desc);
+    upsertMeta('property', 'og:url', 'content', canonicalUrl);
+    upsertMeta('property', 'og:image', 'content', ogImage);
+    upsertMeta('name', 'twitter:title', 'content', title);
+    upsertMeta('name', 'twitter:description', 'content', desc);
+    upsertMeta('name', 'twitter:image', 'content', ogImage);
+    upsertMeta('rel' as any, 'canonical', 'href', canonicalUrl, 'link');
+
+    const existingDynamicLd = document.getElementById('dynamic-jsonld') as HTMLScriptElement | null;
+    if (structuredData) {
+      let ldEl = existingDynamicLd;
+      if (!ldEl) {
+        ldEl = document.createElement('script');
+        ldEl.id = 'dynamic-jsonld';
+        ldEl.type = 'application/ld+json';
+        document.head.appendChild(ldEl);
+      }
+      ldEl.textContent = JSON.stringify(structuredData);
+    } else if (existingDynamicLd) {
+      existingDynamicLd.remove();
     }
-    ldEl.textContent = JSON.stringify(structuredData);
-  }, [currentView, selectedTrack, selectedArtist, selectedArticle]);
+  }, [
+    currentView,
+    selectedTrack,
+    selectedArtist,
+    selectedArticle,
+    selectedPlaylist,
+    isLoadingPublicArtists,
+  ]);
 
   // Audio Playback Handlers
   const handlePlayTrack = useCallback(
@@ -1234,109 +1413,129 @@ export default function App() {
           />
         )}
 
-        {currentView === 'track-detail' && selectedTrack && (
-          <TrackDetailView
-            track={selectedTrack}
-            allTracks={publishedTracks}
-            adBanners={adBanners}
-            currentTrack={currentTrack}
-            isPlaying={isPlaying}
-            currentTime={currentTime}
-            duration={duration}
-            likedTrackIds={likedTrackIds}
-            onPlayToggle={handlePlayTrack}
-            onSeek={handleSeek}
-            onOpenDownloadModal={(t) => {
-              setTrackToDownload(t);
-              setIsDownloadModalOpen(true);
-            }}
-            onToggleLike={handleToggleLike}
-            onAddToQueue={(t) => {
-              setQueue((prev) => [...prev, t]);
-              showToast(`"${t.title}" adicionada à fila`);
-            }}
-            onAddToPlaylist={(t) => {
-              setTrackForPlaylist(t);
-              setIsAddToPlaylistOpen(true);
-            }}
-            onSelectArtist={(id) => {
-              const art = artists.find((a) => a.id === id);
-              navigateTo('artist-detail', art?.slug || id);
-            }}
-            onOpenTrack={(t) => navigateTo('track-detail', t.slug)}
-            onShareTrack={(t) => {
-              navigator.clipboard?.writeText(`${window.location.origin}/musica/${t.slug}`);
-              showToast(`Link de "${t.title}" copiado!`);
-            }}
-            onBack={() => navigateTo('home')}
-            onInternalNavigate={handleInternalNavigate}
-          />
+        {currentView === 'track-detail' && (
+          selectedTrack ? (
+            <TrackDetailView
+              track={selectedTrack}
+              allTracks={publishedTracks}
+              adBanners={adBanners}
+              currentTrack={currentTrack}
+              isPlaying={isPlaying}
+              currentTime={currentTime}
+              duration={duration}
+              likedTrackIds={likedTrackIds}
+              onPlayToggle={handlePlayTrack}
+              onSeek={handleSeek}
+              onOpenDownloadModal={(t) => {
+                setTrackToDownload(t);
+                setIsDownloadModalOpen(true);
+              }}
+              onToggleLike={handleToggleLike}
+              onAddToQueue={(t) => {
+                setQueue((prev) => [...prev, t]);
+                showToast(`"${t.title}" adicionada à fila`);
+              }}
+              onAddToPlaylist={(t) => {
+                setTrackForPlaylist(t);
+                setIsAddToPlaylistOpen(true);
+              }}
+              onSelectArtist={(id) => {
+                const art = artists.find((a) => a.id === id);
+                navigateTo('artist-detail', art?.slug || id);
+              }}
+              onOpenTrack={(t) => navigateTo('track-detail', t.slug)}
+              onShareTrack={(t) => {
+                navigator.clipboard?.writeText(`${window.location.origin}/musica/${t.slug}`);
+                showToast(`Link de "${t.title}" copiado!`);
+              }}
+              onBack={() => navigateTo('home')}
+              onInternalNavigate={handleInternalNavigate}
+            />
+          ) : (
+            <NotFoundView
+              kind="track"
+              onGoHome={() => navigateTo('home')}
+              onDiscover={() => navigateTo('discover')}
+            />
+          )
         )}
 
-        {currentView === 'artist-detail' && selectedArtist && (
-          <ArtistDetailView
-            artist={selectedArtist}
-            tracks={publishedTracks}
-            userSession={userSession}
-            userToken={userToken}
-            isFollowing={Boolean(userSession?.followedArtistIds?.includes(selectedArtist.id))}
-            currentTrack={currentTrack}
-            isPlaying={isPlaying}
-            likedTrackIds={likedTrackIds}
-            onPlayToggle={handlePlayTrack}
-            onOpenTrack={(t) => navigateTo('track-detail', t.slug)}
-            onOpenDownloadModal={(t) => {
-              setTrackToDownload(t);
-              setIsDownloadModalOpen(true);
-            }}
-            onToggleLike={handleToggleLike}
-            onToggleFollow={handleToggleFollowArtist}
-            onRecordViewLocal={(artId) =>
-              setArtists((prev) =>
-                prev.map((a) =>
-                  a.id === artId ? { ...a, profileViews: (a.profileViews || 0) + 1 } : a
+        {currentView === 'artist-detail' && (
+          selectedArtist ? (
+            <ArtistDetailView
+              artist={selectedArtist}
+              tracks={publishedTracks}
+              userSession={userSession}
+              userToken={userToken}
+              isFollowing={Boolean(userSession?.followedArtistIds?.includes(selectedArtist.id))}
+              currentTrack={currentTrack}
+              isPlaying={isPlaying}
+              likedTrackIds={likedTrackIds}
+              onPlayToggle={handlePlayTrack}
+              onOpenTrack={(t) => navigateTo('track-detail', t.slug)}
+              onOpenDownloadModal={(t) => {
+                setTrackToDownload(t);
+                setIsDownloadModalOpen(true);
+              }}
+              onToggleLike={handleToggleLike}
+              onToggleFollow={handleToggleFollowArtist}
+              onRecordViewLocal={(artId) =>
+                setArtists((prev) =>
+                  prev.map((a) =>
+                    a.id === artId ? { ...a, profileViews: (a.profileViews || 0) + 1 } : a
+                  )
                 )
-              )
-            }
-            onBookingSubmitted={(req) => {
-              setBookingRequests((prev) => [req, ...prev]);
-              setArtistNotifications((prev) => [
-                {
-                  id: `notif-${Date.now()}`,
-                  targetArtistId: req.targetArtistId,
-                  type: 'booking',
-                  title: `Novo pedido de Booking: ${req.requesterName}`,
-                  body: `${req.eventType} em ${req.city}, ${req.country} (${req.eventDate})`,
-                  read: false,
-                  relatedId: req.id,
-                  createdAt: new Date().toISOString(),
-                },
-                ...prev,
-              ]);
-            }}
-            onFeatSubmitted={(prop) => {
-              setFeatProposals((prev) => [prop, ...prev]);
-              setArtistNotifications((prev) => [
-                {
-                  id: `notif-${Date.now()}`,
-                  targetArtistId: prop.targetArtistId,
-                  type: 'feat',
-                  title: `Nova proposta de Feat de ${prop.artistName}`,
-                  body: `${prop.projectTitle} (${prop.collabType})`,
-                  read: false,
-                  relatedId: prop.id,
-                  createdAt: new Date().toISOString(),
-                },
-                ...prev,
-              ]);
-            }}
-            onReportSubmitted={(rep) => setAccountReports((prev) => [rep, ...prev])}
-            onShowToast={showToast}
-            onNavigateBack={() => navigateTo('home')}
-          />
+              }
+              onBookingSubmitted={(req) => {
+                setBookingRequests((prev) => [req, ...prev]);
+                setArtistNotifications((prev) => [
+                  {
+                    id: `notif-${Date.now()}`,
+                    targetArtistId: req.targetArtistId,
+                    type: 'booking',
+                    title: `Novo pedido de Booking: ${req.requesterName}`,
+                    body: `${req.eventType} em ${req.city}, ${req.country} (${req.eventDate})`,
+                    read: false,
+                    relatedId: req.id,
+                    createdAt: new Date().toISOString(),
+                  },
+                  ...prev,
+                ]);
+              }}
+              onFeatSubmitted={(prop) => {
+                setFeatProposals((prev) => [prop, ...prev]);
+                setArtistNotifications((prev) => [
+                  {
+                    id: `notif-${Date.now()}`,
+                    targetArtistId: prop.targetArtistId,
+                    type: 'feat',
+                    title: `Nova proposta de Feat de ${prop.artistName}`,
+                    body: `${prop.projectTitle} (${prop.collabType})`,
+                    read: false,
+                    relatedId: prop.id,
+                    createdAt: new Date().toISOString(),
+                  },
+                  ...prev,
+                ]);
+              }}
+              onReportSubmitted={(rep) => setAccountReports((prev) => [rep, ...prev])}
+              onShowToast={showToast}
+              onNavigateBack={() => navigateTo('home')}
+            />
+          ) : isLoadingPublicArtists ? (
+            <div className="max-w-3xl mx-auto py-16 text-center text-sm text-[#575757] dark:text-[#A1A1A1]">
+              A carregar perfil do artista...
+            </div>
+          ) : (
+            <NotFoundView
+              kind="artist"
+              onGoHome={() => navigateTo('home')}
+              onDiscover={() => navigateTo('artists-directory')}
+            />
+          )
         )}
 
-        {(currentView === 'blog' || currentView === 'blog-detail') && (
+        {(currentView === 'blog' || (currentView === 'blog-detail' && selectedArticle)) && (
           <BlogView
             articles={articles}
             selectedArticle={selectedArticle}
@@ -1346,6 +1545,14 @@ export default function App() {
             }
             onShowToast={showToast}
             onInternalNavigate={handleInternalNavigate}
+          />
+        )}
+
+        {currentView === 'blog-detail' && !selectedArticle && (
+          <NotFoundView
+            kind="article"
+            onGoHome={() => navigateTo('home')}
+            onDiscover={() => navigateTo('blog')}
           />
         )}
 
@@ -1377,27 +1584,35 @@ export default function App() {
           />
         )}
 
-        {currentView === 'playlist-detail' && selectedPlaylist && (
-          <PlaylistDetailView
-            playlist={selectedPlaylist}
-            allTracks={publishedTracks}
-            currentTrack={currentTrack}
-            isPlaying={isPlaying}
-            playbackMode={playbackMode}
-            likedTrackIds={likedTrackIds}
-            onPlayToggle={handlePlayTrack}
-            onPlayPlaylist={handlePlayPlaylist}
-            onPlayPlaylistShuffled={handlePlayPlaylistShuffled}
-            onToggleRepeat={handleToggleRepeat}
-            onToggleShuffle={handleToggleShuffle}
-            onOpenTrack={(t) => navigateTo('track-detail', t.slug)}
-            onOpenDownloadModal={(t) => {
-              setTrackToDownload(t);
-              setIsDownloadModalOpen(true);
-            }}
-            onToggleLike={handleToggleLike}
-            onBack={() => navigateTo('library')}
-          />
+        {currentView === 'playlist-detail' && (
+          selectedPlaylist ? (
+            <PlaylistDetailView
+              playlist={selectedPlaylist}
+              allTracks={publishedTracks}
+              currentTrack={currentTrack}
+              isPlaying={isPlaying}
+              playbackMode={playbackMode}
+              likedTrackIds={likedTrackIds}
+              onPlayToggle={handlePlayTrack}
+              onPlayPlaylist={handlePlayPlaylist}
+              onPlayPlaylistShuffled={handlePlayPlaylistShuffled}
+              onToggleRepeat={handleToggleRepeat}
+              onToggleShuffle={handleToggleShuffle}
+              onOpenTrack={(t) => navigateTo('track-detail', t.slug)}
+              onOpenDownloadModal={(t) => {
+                setTrackToDownload(t);
+                setIsDownloadModalOpen(true);
+              }}
+              onToggleLike={handleToggleLike}
+              onBack={() => navigateTo('library')}
+            />
+          ) : (
+            <NotFoundView
+              kind="playlist"
+              onGoHome={() => navigateTo('home')}
+              onDiscover={() => navigateTo('discover')}
+            />
+          )
         )}
 
         {currentView === 'account' && (
@@ -1687,6 +1902,14 @@ export default function App() {
               navigateTo('artist-detail', art?.slug || artId);
             }}
             onShowToast={showToast}
+          />
+        )}
+
+        {currentView === 'not-found' && (
+          <NotFoundView
+            kind="page"
+            onGoHome={() => navigateTo('home')}
+            onDiscover={() => navigateTo('discover')}
           />
         )}
 
