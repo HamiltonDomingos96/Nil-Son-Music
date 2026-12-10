@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
-import { getSessionSecret } from './dropbox';
+import { getSessionSecret } from './dropbox.js';
 
 const ADMIN_TOKEN_TTL_MS = 1000 * 60 * 60 * 12;
 

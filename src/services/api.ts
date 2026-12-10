@@ -160,6 +160,109 @@ export async function submitPublicTrackForm(formData: FormData): Promise<any> {
   return data;
 }
 
+export async function submitTrackViaDropboxPipeline(params: {
+  artistName: string;
+  title: string;
+  genre: string;
+  producer: string;
+  whatsapp: string;
+  email: string;
+  socialLink: string;
+  description: string;
+  audioFile: File;
+  coverFile: File | null;
+  durationSec?: number;
+}): Promise<{
+  ok: true;
+  submission: any;
+}> {
+  const prepareRes = await fetch('/api/submissions/dropbox', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      action: 'prepare',
+      artistName: params.artistName,
+      title: params.title,
+      genre: params.genre,
+      producer: params.producer,
+      whatsapp: params.whatsapp,
+      email: params.email,
+      socialLink: params.socialLink,
+      description: params.description,
+      authorized: true,
+      audio: {
+        filename: params.audioFile.name,
+        contentType: params.audioFile.type,
+        sizeBytes: params.audioFile.size,
+      },
+      cover: params.coverFile
+        ? {
+            filename: params.coverFile.name,
+            contentType: params.coverFile.type,
+            sizeBytes: params.coverFile.size,
+          }
+        : null,
+    }),
+  });
+
+  const prepareData = await prepareRes.json().catch(() => null);
+  if (!prepareRes.ok || !prepareData?.ok) {
+    const err = new Error(prepareData?.error || 'Falha ao preparar envio para a Dropbox.') as Error & {
+      code?: string;
+      status?: number;
+    };
+    err.code = prepareData?.code;
+    err.status = prepareRes.status;
+    throw err;
+  }
+
+  const audioUploadRes = await fetch(prepareData.audioUploadUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/octet-stream' },
+    body: params.audioFile,
+  });
+  if (!audioUploadRes.ok) {
+    throw new Error('Falha ao enviar o ficheiro de áudio para a Dropbox.');
+  }
+
+  if (params.coverFile && prepareData.coverUploadUrl) {
+    const coverUploadRes = await fetch(prepareData.coverUploadUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/octet-stream' },
+      body: params.coverFile,
+    });
+    if (!coverUploadRes.ok) {
+      throw new Error('Falha ao enviar a imagem de capa para a Dropbox.');
+    }
+  }
+
+  const completeRes = await fetch('/api/submissions/dropbox', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      action: 'complete',
+      submissionToken: prepareData.submissionToken,
+      artistName: params.artistName,
+      title: params.title,
+      genre: params.genre,
+      producer: params.producer,
+      whatsapp: params.whatsapp,
+      email: params.email,
+      socialLink: params.socialLink,
+      description: params.description,
+      authorized: true,
+      durationSec: params.durationSec ?? 180,
+    }),
+  });
+
+  const completeData = await completeRes.json().catch(() => null);
+  if (!completeRes.ok || !completeData?.ok) {
+    throw new Error(completeData?.error || 'Não foi possível concluir o registo da submissão.');
+  }
+
+  return completeData;
+}
+
 export async function fetchServerSubmissions(token: string): Promise<any[]> {
   const res = await fetch(apiUrl('/api/submissions'), {
     headers: { Authorization: `Bearer ${token}` },

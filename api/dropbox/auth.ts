@@ -7,7 +7,7 @@ import {
   requireAdminRequest,
   sendJson,
   setOAuthStateCookie,
-} from '../_lib/dropbox';
+} from '../_lib/dropbox.js';
 
 export default async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
   if (applyDropboxCors(req, res)) return;

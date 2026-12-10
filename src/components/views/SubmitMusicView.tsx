@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Upload, CheckCircle2, ShieldCheck, Music, Image as ImageIcon, AlertCircle } from 'lucide-react';
 import { PendingSubmission, Track, UserSession } from '../../types';
-import { submitPublicTrackForm } from '../../services/api';
+import { submitPublicTrackForm, submitTrackViaDropboxPipeline } from '../../services/api';
 import { savePendingSubmissionToFirebase } from '../../services/firebase';
 import defaultCover from '../../assets/images/cover_nilo_vibe_1796017081553.jpg';
 
@@ -62,6 +62,29 @@ export const SubmitMusicView: React.FC<SubmitMusicViewProps> = ({
       return;
     }
 
+    const allowedAudioExts = ['.mp3', '.m4a', '.wav', '.aac', '.ogg', '.flac'];
+    const audioExt = audioFile.name.includes('.') ? `.${audioFile.name.split('.').pop()!.toLowerCase()}` : '';
+    if (!allowedAudioExts.includes(audioExt)) {
+      setErrorMsg('Formato de áudio inválido. Utilize MP3, M4A, WAV, AAC, OGG ou FLAC.');
+      return;
+    }
+    if (audioFile.size < 1024 || audioFile.size > 40 * 1024 * 1024) {
+      setErrorMsg('O ficheiro de áudio deve ter entre 1 KB e 40 MB.');
+      return;
+    }
+    if (coverFile) {
+      const allowedImageExts = ['.jpg', '.jpeg', '.png', '.webp'];
+      const coverExt = coverFile.name.includes('.') ? `.${coverFile.name.split('.').pop()!.toLowerCase()}` : '';
+      if (!allowedImageExts.includes(coverExt)) {
+        setErrorMsg('Formato de capa inválido. Utilize JPG, PNG ou WEBP.');
+        return;
+      }
+      if (coverFile.size > 5 * 1024 * 1024) {
+        setErrorMsg('A imagem de capa excede o limite máximo de 5 MB.');
+        return;
+      }
+    }
+
     setIsSubmitting(true);
     try {
       const fd = new FormData();
@@ -83,17 +106,59 @@ export const SubmitMusicView: React.FC<SubmitMusicViewProps> = ({
       let durationSec = 180;
       let filesize = `${(audioFile.size / (1024 * 1024)).toFixed(1)} MB`;
 
-      try {
-        const res = await submitPublicTrackForm(fd);
-        if (res?.submission) {
-          trackId = res.submission.trackId || trackId;
-          subId = res.submission.id || subId;
-          serverCoverUrl = res.submission.coverUrl || '';
-          durationSec = res.submission.durationSec || durationSec;
-          filesize = res.submission.filesize || filesize;
+      const hasExternalWorker = Boolean(((import.meta as any).env?.VITE_AUDIO_WORKER_URL || '').trim());
+
+      if (!hasExternalWorker) {
+        try {
+          const dropboxRes = await submitTrackViaDropboxPipeline({
+            artistName: artistName.trim(),
+            title: title.trim(),
+            genre,
+            producer: producer.trim(),
+            whatsapp: whatsapp.trim(),
+            email: email.trim(),
+            socialLink: socialLink.trim(),
+            description: description.trim(),
+            audioFile,
+            coverFile,
+            durationSec,
+          });
+          if (dropboxRes?.submission) {
+            trackId = dropboxRes.submission.trackId || trackId;
+            subId = dropboxRes.submission.id || subId;
+            filesize = dropboxRes.submission.filesize || filesize;
+          }
+        } catch (dbxErr: any) {
+          if (dbxErr?.status === 503 || dbxErr?.code === 'DROPBOX_NOT_CONFIGURED') {
+            try {
+              const res = await submitPublicTrackForm(fd);
+              if (res?.submission) {
+                trackId = res.submission.trackId || trackId;
+                subId = res.submission.id || subId;
+                serverCoverUrl = res.submission.coverUrl || '';
+                durationSec = res.submission.durationSec || durationSec;
+                filesize = res.submission.filesize || filesize;
+              }
+            } catch {
+              // Static Vercel fallback when neither Dropbox nor worker is configured
+            }
+          } else {
+            throw dbxErr;
+          }
         }
-      } catch {
-        // Static Vercel fallback when external audio worker is not yet attached
+      } else {
+        try {
+          const res = await submitPublicTrackForm(fd);
+          if (res?.submission) {
+            trackId = res.submission.trackId || trackId;
+            subId = res.submission.id || subId;
+            serverCoverUrl = res.submission.coverUrl || '';
+            durationSec = res.submission.durationSec || durationSec;
+            filesize = res.submission.filesize || filesize;
+          }
+        } catch {
+          // Worker fallback
+        }
       }
 
       const localCoverPreview = serverCoverUrl || (coverFile ? URL.createObjectURL(coverFile) : defaultCover);

@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { applyDropboxCors, requireAdminRequest, sendJson } from '../../_lib/dropbox';
+import { applyDropboxCors, requireAdminRequest, sendJson } from '../../_lib/dropbox.js';
 
 export default async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
   if (applyDropboxCors(req, res)) return;

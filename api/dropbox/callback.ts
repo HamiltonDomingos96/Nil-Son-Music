@@ -11,7 +11,7 @@ import {
   sendJson,
   timingSafeEqualStrings,
   verifySignedOAuthState,
-} from '../_lib/dropbox';
+} from '../_lib/dropbox.js';
 
 function renderResultPage(options: {
   title: string;

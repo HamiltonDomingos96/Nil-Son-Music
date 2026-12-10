@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { applyDropboxCors, sendJson, timingSafeEqualStrings } from '../../_lib/dropbox';
-import { getEnvAdminPasscode, readJsonBody, signAdminBearerToken } from '../../_lib/adminAuth';
+import { applyDropboxCors, sendJson, timingSafeEqualStrings } from '../../_lib/dropbox.js';
+import { getEnvAdminPasscode, readJsonBody, signAdminBearerToken } from '../../_lib/adminAuth.js';
 
 export default async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
   if (applyDropboxCors(req, res)) return;

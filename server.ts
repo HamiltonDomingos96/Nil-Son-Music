@@ -21,10 +21,12 @@ import {
   probeAudio,
   sanitizeId,
 } from './server/audioSignature.ts';
-import { getSessionSecret } from './api/_lib/dropbox';
-import dropboxAuthHandler from './api/dropbox/auth';
-import dropboxCallbackHandler from './api/dropbox/callback';
-import dropboxStatusHandler from './api/dropbox/status';
+import { getSessionSecret } from './api/_lib/dropbox.js';
+import dropboxAuthHandler from './api/dropbox/auth.js';
+import dropboxCallbackHandler from './api/dropbox/callback.js';
+import dropboxStatusHandler from './api/dropbox/status.js';
+import dropboxUploadHandler from './api/dropbox/upload.js';
+import dropboxSubmissionsHandler from './api/submissions/dropbox.js';
 
 ensureStorageDirs();
 
@@ -259,7 +261,7 @@ app.get('/api/auth/admin/verify', requireAdmin, (req: Request, res: Response) =>
   res.json({ ok: true, admin: (req as any).admin });
 });
 
-// --- Dropbox OAuth 2.0 (Shared with Vercel Serverless Functions) ---
+// --- Dropbox OAuth 2.0 & Submissions Automation (Shared with Vercel Serverless Functions) ---
 app.all('/api/dropbox/auth', (req: Request, res: Response) => {
   void dropboxAuthHandler(req, res);
 });
@@ -268,6 +270,12 @@ app.all('/api/dropbox/callback', (req: Request, res: Response) => {
 });
 app.all('/api/dropbox/status', (req: Request, res: Response) => {
   void dropboxStatusHandler(req, res);
+});
+app.all('/api/dropbox/upload', (req: Request, res: Response) => {
+  void dropboxUploadHandler(req, res);
+});
+app.all('/api/submissions/dropbox', (req: Request, res: Response) => {
+  void dropboxSubmissionsHandler(req, res);
 });
 
 // --- Official Intro Management ---
