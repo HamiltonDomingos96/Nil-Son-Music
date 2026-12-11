@@ -7,6 +7,9 @@ import { CoverArt } from '../CoverArt';
 interface DiscoverViewProps {
   tracks: Track[];
   genres: GenreCategory[];
+  genresLoading?: boolean;
+  genresError?: string | null;
+  onRetryGenres?: () => void;
   playlists: Playlist[];
   initialGenreFilter?: string;
   currentTrack: Track | null;
@@ -23,6 +26,9 @@ interface DiscoverViewProps {
 export const DiscoverView: React.FC<DiscoverViewProps> = ({
   tracks,
   genres,
+  genresLoading = false,
+  genresError = null,
+  onRetryGenres,
   playlists,
   initialGenreFilter = 'Todos',
   currentTrack,
@@ -91,20 +97,29 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
         >
           Todos
         </button>
-        {genres.map((g) => (
-          <button
-            key={g.id}
-            type="button"
-            onClick={() => setSelectedGenre(g.name)}
-            className={`px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors ${
-              selectedGenre === g.name
-                ? 'bg-[#FFD600] text-[#101010]'
-                : 'bg-white text-[#575757] hover:text-[#121212] dark:bg-[#191919] dark:text-[#A1A1A1] dark:hover:text-white border border-black/10 dark:border-white/10'
-            }`}
-          >
-            {g.name}
-          </button>
-        ))}
+        {genresLoading ? (
+          Array.from({ length: 6 }).map((_, idx) => (
+            <div
+              key={`tab-skel-${idx}`}
+              className="h-9 w-24 rounded-xl bg-black/5 dark:bg-white/5 animate-pulse shrink-0"
+            />
+          ))
+        ) : (
+          genres.map((g) => (
+            <button
+              key={g.id}
+              type="button"
+              onClick={() => setSelectedGenre(g.name)}
+              className={`px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors ${
+                selectedGenre === g.name
+                  ? 'bg-[#FFD600] text-[#101010]'
+                  : 'bg-white text-[#575757] hover:text-[#121212] dark:bg-[#191919] dark:text-[#A1A1A1] dark:hover:text-white border border-black/10 dark:border-white/10'
+              }`}
+            >
+              {g.name}
+            </button>
+          ))
+        )}
       </div>
 
       {/* Filtered Tracks */}
@@ -163,31 +178,71 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
       {/* Géneros com Capas */}
       <section className="space-y-4">
         <h2 className="font-display text-xl font-bold text-[#121212] dark:text-white">Explorar por Género</h2>
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
-          {genres.map((g) => (
-            <button
-              key={g.id}
-              type="button"
-              onClick={() => setSelectedGenre(g.name)}
-              style={{ backgroundColor: g.color }}
-              className="relative overflow-hidden rounded-2xl p-4 text-left border border-white/10 hover:border-[#FFD600]/60 min-h-[100px] flex flex-col justify-between group"
-            >
-              <div className="relative z-10 pr-12">
-                <span className="font-display font-bold text-sm text-white block">{g.name}</span>
-                <span className="text-xs text-white/75 mt-1 block">
-                  {tracks.filter((t) => t.genre.toLowerCase() === g.name.toLowerCase()).length} músicas
-                </span>
+        {genresLoading ? (
+          <div
+            aria-busy="true"
+            aria-label="A carregar géneros musicais"
+            className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3"
+          >
+            {Array.from({ length: 10 }).map((_, idx) => (
+              <div
+                key={`discover-genre-skel-${idx}`}
+                className="rounded-2xl p-4 border border-black/10 dark:border-white/10 bg-black/5 dark:bg-white/5 min-h-[100px] animate-pulse"
+              />
+            ))}
+          </div>
+        ) : (
+          <>
+            {genresError && (
+              <div className="rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-700/40 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-900 dark:text-amber-200">
+                <span>{genresError} A apresentar géneros de demonstração temporariamente.</span>
+                {onRetryGenres && (
+                  <button
+                    type="button"
+                    onClick={onRetryGenres}
+                    className="font-semibold underline hover:no-underline text-[#8A6500] dark:text-[#FFD600]"
+                  >
+                    Tentar novamente
+                  </button>
+                )}
               </div>
-              {g.imageUrl && (
-                <img
-                  src={g.imageUrl}
-                  alt={g.name}
-                  className="absolute -bottom-2 -right-3 w-20 h-20 rounded-xl object-cover shadow-2xl rotate-[22deg] opacity-90 group-hover:rotate-[15deg] transition-transform"
-                />
-              )}
-            </button>
-          ))}
-        </div>
+            )}
+
+            {genres.length === 0 ? (
+              <div className="bg-white dark:bg-[#191919] border border-black/10 dark:border-white/10 rounded-2xl p-8 text-center">
+                <p className="text-sm font-semibold text-[#121212] dark:text-white">
+                  Nenhum género musical disponível no momento.
+                </p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+                {genres.map((g) => (
+                  <button
+                    key={g.id}
+                    type="button"
+                    onClick={() => setSelectedGenre(g.name)}
+                    style={{ backgroundColor: g.color }}
+                    className="relative overflow-hidden rounded-2xl p-4 text-left border border-white/10 hover:border-[#FFD600]/60 min-h-[100px] flex flex-col justify-between group"
+                  >
+                    <div className="relative z-10 pr-12">
+                      <span className="font-display font-bold text-sm text-white block">{g.name}</span>
+                      <span className="text-xs text-white/75 mt-1 block">
+                        {tracks.filter((t) => t.genre.toLowerCase() === g.name.toLowerCase()).length} músicas
+                      </span>
+                    </div>
+                    {g.imageUrl && (
+                      <img
+                        src={g.imageUrl}
+                        alt={g.name}
+                        className="absolute -bottom-2 -right-3 w-20 h-20 rounded-xl object-cover shadow-2xl rotate-[22deg] opacity-90 group-hover:rotate-[15deg] transition-transform"
+                      />
+                    )}
+                  </button>
+                ))}
+              </div>
+            )}
+          </>
+        )}
       </section>
 
       {/* Ranking Top 5 */}

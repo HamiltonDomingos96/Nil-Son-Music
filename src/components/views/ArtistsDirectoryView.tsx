@@ -10,12 +10,14 @@ import {
   Music2,
   UserCheck,
 } from 'lucide-react';
-import { Artist, ArtistType } from '../../types';
+import { Artist, ArtistType, GenreCategory } from '../../types';
 import { ALL_MUSIC_GENRES } from '../../data/mockData';
 import { CoverArt } from '../CoverArt';
 
 interface ArtistsDirectoryViewProps {
   artists: Artist[];
+  genres?: GenreCategory[];
+  genresLoading?: boolean;
   onSelectArtist: (artistIdOrSlug: string) => void;
   onRegisterAsArtist: () => void;
 }
@@ -34,9 +36,15 @@ const ARTIST_TYPE_FILTERS: { id: 'all' | ArtistType; label: string }[] = [
 
 export const ArtistsDirectoryView: React.FC<ArtistsDirectoryViewProps> = ({
   artists,
+  genres,
+  genresLoading = false,
   onSelectArtist,
   onRegisterAsArtist,
 }) => {
+  const genreOptions = useMemo(
+    () => (genres ? genres.map((g) => g.name) : ALL_MUSIC_GENRES),
+    [genres]
+  );
   const [searchName, setSearchName] = useState('');
   const [selectedType, setSelectedType] = useState<'all' | ArtistType>('all');
   const [selectedGenre, setSelectedGenre] = useState<string>('Todos');
@@ -289,8 +297,10 @@ export const ArtistsDirectoryView: React.FC<ArtistsDirectoryViewProps> = ({
                 aria-label="Filtrar por género musical"
                 className="w-full h-10 bg-[#F5F5F2] dark:bg-[#101010] border border-black/10 dark:border-white/10 focus:border-[#C79A00] dark:focus:border-[#FFD600] rounded-xl px-3 text-xs text-[#121212] dark:text-white outline-none"
               >
-                <option value="Todos" className="bg-white text-[#121212] dark:bg-[#191919] dark:text-white">Todos os géneros</option>
-                {ALL_MUSIC_GENRES.map((g) => (
+                <option value="Todos" className="bg-white text-[#121212] dark:bg-[#191919] dark:text-white">
+                  {genresLoading ? 'A carregar géneros...' : 'Todos os géneros'}
+                </option>
+                {genreOptions.map((g) => (
                   <option key={g} value={g} className="bg-white text-[#121212] dark:bg-[#191919] dark:text-white">
                     {g}
                   </option>

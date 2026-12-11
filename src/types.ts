@@ -187,6 +187,7 @@ export interface Artist {
 export interface GenreCategory {
   id: string;
   name: string;
+  slug?: string;
   color: string;
   trackCount: number;
   description?: string;

@@ -10,6 +10,9 @@ interface SearchViewProps {
   tracks: Track[];
   artists: Artist[];
   genres: GenreCategory[];
+  genresLoading?: boolean;
+  genresError?: string | null;
+  onRetryGenres?: () => void;
   articles: BlogArticle[];
   currentTrack: Track | null;
   isPlaying: boolean;
@@ -29,6 +32,9 @@ export const SearchView: React.FC<SearchViewProps> = ({
   tracks,
   artists,
   genres,
+  genresLoading = false,
+  genresError = null,
+  onRetryGenres,
   articles,
   currentTrack,
   isPlaying,
@@ -147,7 +153,9 @@ export const SearchView: React.FC<SearchViewProps> = ({
             aria-label="Filtrar por género"
             className="h-10 bg-white dark:bg-[#191919] border border-black/10 dark:border-white/10 rounded-xl px-3 text-xs text-[#121212] dark:text-white outline-none focus:border-[#C79A00] dark:focus:border-[#FFD600]"
           >
-            <option value="Todos" className="bg-white text-[#121212] dark:bg-[#191919] dark:text-white">Género: Todos</option>
+            <option value="Todos" className="bg-white text-[#121212] dark:bg-[#191919] dark:text-white">
+              {genresLoading ? 'Género: A carregar...' : 'Género: Todos'}
+            </option>
             {genres.map((g) => (
               <option key={g.id} value={g.name} className="bg-white text-[#121212] dark:bg-[#191919] dark:text-white">
                 {g.name}
@@ -269,21 +277,55 @@ export const SearchView: React.FC<SearchViewProps> = ({
       )}
 
       {/* Géneros */}
-      {matchingGenres.length > 0 && (
+      {(genresLoading || genresError || matchingGenres.length > 0 || !q) && (
         <section className="space-y-3">
           <h2 className="font-display text-lg font-bold text-[#121212] dark:text-white">Géneros</h2>
-          <div className="flex flex-wrap gap-2">
-            {matchingGenres.map((g) => (
-              <button
-                key={g.id}
-                type="button"
-                onClick={() => onSelectGenre(g.name)}
-                className="px-4 py-2 rounded-xl bg-white hover:bg-[#FFD600] text-[#121212] hover:text-[#101010] dark:bg-[#202020] dark:hover:bg-[#FFD600] dark:text-white dark:hover:text-[#101010] border border-black/10 dark:border-white/10 text-xs font-semibold transition-colors"
-              >
-                {g.name}
-              </button>
-            ))}
-          </div>
+          {genresLoading ? (
+            <div className="flex flex-wrap gap-2" aria-busy="true" aria-label="A carregar géneros">
+              {Array.from({ length: 8 }).map((_, idx) => (
+                <div
+                  key={`search-genre-skel-${idx}`}
+                  className="h-8 w-24 rounded-xl bg-black/5 dark:bg-white/5 animate-pulse"
+                />
+              ))}
+            </div>
+          ) : (
+            <>
+              {genresError && (
+                <div className="rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-700/40 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-900 dark:text-amber-200">
+                  <span>{genresError} A mostrar géneros de demonstração.</span>
+                  {onRetryGenres && (
+                    <button
+                      type="button"
+                      onClick={onRetryGenres}
+                      className="font-semibold underline hover:no-underline text-[#8A6500] dark:text-[#FFD600]"
+                    >
+                      Tentar novamente
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {matchingGenres.length === 0 ? (
+                <p className="text-xs text-[#575757] dark:text-[#A1A1A1] bg-white dark:bg-[#191919] p-4 rounded-2xl border border-black/10 dark:border-white/10">
+                  Nenhum género musical disponível no momento.
+                </p>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  {matchingGenres.map((g) => (
+                    <button
+                      key={g.id}
+                      type="button"
+                      onClick={() => onSelectGenre(g.name)}
+                      className="px-4 py-2 rounded-xl bg-white hover:bg-[#FFD600] text-[#121212] hover:text-[#101010] dark:bg-[#202020] dark:hover:bg-[#FFD600] dark:text-white dark:hover:text-[#101010] border border-black/10 dark:border-white/10 text-xs font-semibold transition-colors"
+                    >
+                      {g.name}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
         </section>
       )}
     </div>

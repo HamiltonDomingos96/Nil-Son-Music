@@ -27,6 +27,7 @@ import dropboxCallbackHandler from './api/dropbox/callback.js';
 import dropboxStatusHandler from './api/dropbox/status.js';
 import dropboxUploadHandler from './api/dropbox/upload.js';
 import dropboxSubmissionsHandler from './api/submissions/dropbox.js';
+import supabaseConfigHandler from './api/config/supabase.js';
 
 ensureStorageDirs();
 
@@ -187,6 +188,10 @@ app.get('/api/health', async (_req: Request, res: Response) => {
     ffmpeg: true,
     introAvailable: intro.available,
   });
+});
+
+app.all('/api/config/supabase', (req: Request, res: Response) => {
+  void supabaseConfigHandler(req, res);
 });
 
 app.get('/api/auth/admin/status', (_req: Request, res: Response) => {

@@ -40,6 +40,7 @@ import {
   updateSubmissionStatusInFirebase,
   fetchPendingSubmissionsFromFirebase,
 } from './services/firebase';
+import { fetchPublicGenres } from './services/genres';
 
 import { TopBar } from './components/TopBar';
 import { MobileBottomNav } from './components/MobileBottomNav';
@@ -137,18 +138,30 @@ export default function App() {
     return FEATURED_ARTISTS;
   });
 
-  const [genres, setGenres] = useState<GenreCategory[]>(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEYS.genres);
-      if (raw) {
-        return mergeInitialItems(JSON.parse(raw), GENRES_LIST).map((g) => {
-          const def = GENRES_LIST.find((d) => d.id === g.id);
-          return def ? { ...g, imageUrl: def.imageUrl } : g;
-        });
-      }
-    } catch {}
-    return GENRES_LIST;
-  });
+  const [genres, setGenres] = useState<GenreCategory[]>(GENRES_LIST);
+  const [genresLoading, setGenresLoading] = useState<boolean>(true);
+  const [genresError, setGenresError] = useState<string | null>(null);
+  const [genresSource, setGenresSource] = useState<'supabase' | 'empty' | 'fallback'>('fallback');
+
+  const loadGenres = useCallback(async () => {
+    setGenresLoading(true);
+    setGenresError(null);
+    const result = await fetchPublicGenres();
+    if (result.ok) {
+      setGenres(result.genres);
+      setGenresSource(result.source);
+      setGenresError(null);
+    } else {
+      setGenres(GENRES_LIST);
+      setGenresSource('fallback');
+      setGenresError(result.errorMessage);
+    }
+    setGenresLoading(false);
+  }, []);
+
+  useEffect(() => {
+    void loadGenres();
+  }, [loadGenres]);
 
   const [playlists, setPlaylists] = useState<Playlist[]>(() => {
     try {
@@ -400,10 +413,11 @@ export default function App() {
   }, [artists]);
 
   useEffect(() => {
+    if (genresSource !== 'supabase') return;
     try {
       localStorage.setItem(STORAGE_KEYS.genres, JSON.stringify(genres));
     } catch {}
-  }, [genres]);
+  }, [genres, genresSource]);
 
   useEffect(() => {
     try {
@@ -1323,6 +1337,9 @@ export default function App() {
             tracks={publishedTracks}
             artists={visibleArtists}
             genres={genres}
+            genresLoading={genresLoading}
+            genresError={genresError}
+            onRetryGenres={loadGenres}
             playlists={playlists}
             articles={articles}
             adBanners={adBanners}
@@ -1355,6 +1372,9 @@ export default function App() {
           <DiscoverView
             tracks={publishedTracks}
             genres={genres}
+            genresLoading={genresLoading}
+            genresError={genresError}
+            onRetryGenres={loadGenres}
             playlists={playlists}
             initialGenreFilter={discoverGenreFilter}
             currentTrack={currentTrack}
@@ -1378,6 +1398,8 @@ export default function App() {
         {currentView === 'artists-directory' && (
           <ArtistsDirectoryView
             artists={artists}
+            genres={genres}
+            genresLoading={genresLoading}
             onSelectArtist={(slugOrId) => navigateTo('artist-detail', slugOrId)}
             onRegisterAsArtist={() => openAuthFlow('register-artist')}
           />
@@ -1390,6 +1412,9 @@ export default function App() {
             tracks={publishedTracks}
             artists={visibleArtists}
             genres={genres}
+            genresLoading={genresLoading}
+            genresError={genresError}
+            onRetryGenres={loadGenres}
             articles={articles}
             currentTrack={currentTrack}
             isPlaying={isPlaying}
