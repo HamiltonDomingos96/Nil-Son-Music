@@ -4,9 +4,36 @@ import coverLunna from '../assets/images/cover_lunna_1796017083288.jpg';
 import coverDjKalu from '../assets/images/cover_dj_kalu_1796017083096.jpg';
 import coverMiroSoul from '../assets/images/cover_miro_soul_1796017083066.jpg';
 import coverVannyFlow from '../assets/images/cover_vanny_flow_1796017083642.jpg';
+import coverSinceramente from '../assets/images/cover_sinceramente_michael_jackson_bie.jpg';
 import { Track, Artist, GenreCategory, Playlist, BlogArticle, AdBanner } from '../types';
 
 export const DEMO_TRACKS: Track[] = [
+  {
+    id: 'track-michael-jackson-bie-sinceramente',
+    slug: 'michael-jackson-do-bie-ft-tshunami-sinceramente',
+    title: 'Sinceramente',
+    artist: 'Michael Jackson do Bié ft Tshunami',
+    album: 'Single Oficial',
+    duration: 166,
+    durationFormatted: '2:46',
+    audioUrl: '/audio/michael-jackson-do-bie-ft-tshunami-sinceramente.mp3',
+    originalAudioUrl: '/audio/michael-jackson-do-bie-ft-tshunami-sinceramente.mp3',
+    coverUrl: coverSinceramente,
+    downloadsCount: 0,
+    playsCount: 0,
+    releaseDate: '2026-12-11',
+    genre: 'Afro House',
+    description:
+      'Lançamento oficial de Afro House por Michael Jackson do Bié com participação de Tshunami. Ouve em streaming ou faz download gratuito na NIL-SON MUSIC.',
+    isPromoted: true,
+    promoTagline: 'Novo Lançamento · Afro House em destaque na NIL-SON MUSIC',
+    isTrending: true,
+    isDemo: false,
+    publicationStatus: 'published',
+    signatureStatus: 'Concluído',
+    filesize: '3.2 MB',
+    bitrate: '160 kbps',
+  },
   {
     id: 'track-nilo-vibe',
     slug: 'nilo-vibe-no-meu-caminho',
@@ -27,8 +54,8 @@ export const DEMO_TRACKS: Track[] = [
     genre: 'Afro House',
     description:
       'Produção de Afro House com percussão orgânica e sintetizadores quentes inspirados na noite de Luanda. Faixa de demonstração preparada para análise da assinatura sonora Nil-Son Music.',
-    isPromoted: true,
-    promoTagline: 'Lançamento da Semana · Afro House com alma angolana',
+    isPromoted: false,
+    promoTagline: 'Afro House com alma angolana',
     isTrending: true,
     isDemo: true,
     publicationStatus: 'published',
@@ -675,7 +702,7 @@ export const GENRES_LIST: GenreCategory[] = [
   { id: 'rap', name: 'Rap', color: '#262214', trackCount: 1, description: 'Lírica, boom-bap e rimas lusófonas', imageUrl: coverVannyFlow },
   { id: 'trap', name: 'Trap', color: '#241F16', trackCount: 1, description: '808 pesados e nova escola urbana', imageUrl: coverYoungK },
   { id: 'kuduro', name: 'Kuduro', color: '#2A2112', trackCount: 1, description: 'Energia pura das pistas de Luanda', imageUrl: coverDjKalu },
-  { id: 'afro-house', name: 'Afro House', color: '#1B2420', trackCount: 1, description: 'Percussão electrónica e grooves profundos', imageUrl: coverNiloVibe },
+  { id: 'afro-house', name: 'Afro House', color: '#1B2420', trackCount: 2, description: 'Percussão electrónica e grooves profundos', imageUrl: coverNiloVibe },
   { id: 'amapiano', name: 'Amapiano', color: '#20222A', trackCount: 0, description: 'Log drums e ritmo sul-africano', imageUrl: coverNiloVibe },
   { id: 'kizomba', name: 'Kizomba', color: '#261C22', trackCount: 0, description: 'Melodia envolvente e dança a dois', imageUrl: coverLunna },
   { id: 'semba', name: 'Semba', color: '#291E16', trackCount: 1, description: 'Património rítmico de Angola', imageUrl: coverMiroSoul },
